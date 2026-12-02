@@ -11,7 +11,7 @@ set -euo pipefail
 
 OWNER="hakanappelgren"
 TRUSTED_AUTHORS="hakanappelgren dependabot[bot] renovate[bot]"
-RECENT_HOURS=24
+RECENT_HOURS=72   # for human/session authors; bot PRs are never a session's live work
 
 die() { echo "close-pr: $*" >&2; exit 2; }
 
@@ -25,22 +25,30 @@ mode=${3:-close}
 [[ $num =~ ^[1-9][0-9]{0,6}$ ]] || die "invalid PR number"
 
 info=$(gh api "repos/$OWNER/$repo/pulls/$num" \
-  -q '[.state, .base.repo.full_name, .user.login, (((now - (.updated_at | fromdateiso8601)) / 3600) | floor), .head.ref, .title] | @tsv')
-IFS=$'\t' read -r state base author age_h ref title <<<"$info"
+  -q '[.state, (.draft | tostring), .base.repo.full_name, .user.login, (((now - (.updated_at | fromdateiso8601)) / 3600) | floor), .head.ref, .title] | @tsv')
+IFS=$'\t' read -r state draft base author age_h ref title <<<"$info"
 
-[ "$base" = "$OWNER/$repo" ] || die "PR does not belong to $OWNER/$repo"
+# Author-chosen text goes into the lead's context: strip control characters, cap length.
+clean() { printf '%s' "$1" | tr -d '[:cntrl:]' | cut -c1-100; }
+title=$(clean "$title")
+ref=$(clean "$ref")
+
+[ "${base,,}" = "${OWNER,,}/${repo,,}" ] || die "PR does not belong to $OWNER/$repo"
 
 [[ $age_h =~ ^[0-9]+$ ]] || die "could not read PR activity time"
 trusted=no
 for a in $TRUSTED_AUTHORS; do [ "$author" = "$a" ] && trusted=yes; done
 
-echo "#$num [$state] $title"
+echo "#$num [$state$([ "$draft" = true ] && echo ", draft")] $title"
 echo "  branch: $ref | author: $author | last activity: ${age_h}h ago"
 
 [ "$mode" = --check ] && exit 0
 
 [ "$state" = open ] || { echo "  already $state, nothing to do"; exit 0; }
 [ "$trusted" = yes ] || die "author $author is not in the trusted list; ask Håkan"
-[ "$age_h" -ge "$RECENT_HOURS" ] || die "activity in the last ${RECENT_HOURS}h; ask Håkan"
+[ "$draft" = false ] || die "draft PR (may be parked work); ask Håkan"
+if [[ $author != *"[bot]" ]]; then
+  [ "$age_h" -ge "$RECENT_HOURS" ] || die "activity in the last ${RECENT_HOURS}h (may be live work); ask Håkan"
+fi
 
 gh api -X PATCH "repos/$OWNER/$repo/pulls/$num" -f state=closed -q '"  closed: #\(.number) \(.state)"'
