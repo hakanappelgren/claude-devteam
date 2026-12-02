@@ -39,8 +39,10 @@ _Last updated: 2026-11-22_
 | Process review; size-based gates, design alternatives, branch-per-session, one review | 2026-11-22 |
 | Review depth by risk: none / light / full + risk triggers (ship-when-done) | 2026-12-02 |
 | close-pr skill: lead closes superseded/obsolete PRs in every session | 2026-12-02 |
+| Report format: short, decisions first (TEAM.md rule 10) | 2026-12-02 |
 
 ## Changelog
+- 2026-12-02: v1.10.0 — TEAM.md rule 10: reports to Håkan are short and decisions-first (numbered decisions with background, options, consequences and recommendation; then done / result / choices made); a status is one line.
 - 2026-12-02: v1.9.0 — skill `close-pr` + validating script `plugins/devteam/bin/close-pr <repo> <n> [--check]`. The skill grants only `Bash(close-pr *)`; the script validates its arguments, uses fixed gh calls, and refuses PRs outside hakanappelgren, by untrusted authors, drafts, or non-bot PRs with activity in the last 72 h. A first `gh api` wildcard grant failed review: it also matched merge, ref force-move and repo delete. ship-when-done cleanup invokes the skill.
 - 2026-12-02: v1.8.0 — review depth follows risk, not size. `ship-when-done` condition 2 has three tiers (none: docs/data/deps → CI + smoke; light: small fix → lead's own diff read + tests first; full: medium/large or any risk trigger → reviewer agent). Risk triggers: security/secrets, data writes/migrations, pipeline core or scheduled output, cost/external services, anything a revert doesn't undo. TEAM.md rule 8 points to it.
 - 2026-11-22: Always-on — cloud setup script installs devteam at user scope; every repo declares it and checks it loaded at session start; README documents the three layers.
