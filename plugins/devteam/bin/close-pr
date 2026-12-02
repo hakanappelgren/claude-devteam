@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+# close-pr — close (never merge) a pull request in one of Håkan's repositories.
+#
+#   close-pr <repo> <number> --check   print the PR's facts, change nothing
+#   close-pr <repo> <number>           close it
+#
+# The devteam skill `close-pr` grants only this script. Every argument is
+# validated here, and the gh calls below are fixed: no argument can change the
+# HTTP method, the endpoint or the fields sent.
+set -euo pipefail
+
+OWNER="hakanappelgren"
+TRUSTED_AUTHORS="hakanappelgren dependabot[bot] renovate[bot]"
+RECENT_HOURS=24
+
+die() { echo "close-pr: $*" >&2; exit 2; }
+
+[ $# -eq 2 ] || [ $# -eq 3 ] || die "usage: close-pr <repo> <number> [--check]"
+repo=$1
+num=$2
+mode=${3:-close}
+[ "$mode" = close ] || [ "$mode" = --check ] || die "third argument may only be --check"
+[[ $repo =~ ^[A-Za-z0-9._-]+$ ]] || die "invalid repo name"
+[ "$repo" != . ] && [ "$repo" != .. ] || die "invalid repo name"
+[[ $num =~ ^[1-9][0-9]{0,6}$ ]] || die "invalid PR number"
+
+info=$(gh api "repos/$OWNER/$repo/pulls/$num" \
+  -q '[.state, .base.repo.full_name, .user.login, (((now - (.updated_at | fromdateiso8601)) / 3600) | floor), .head.ref, .title] | @tsv')
+IFS=$'\t' read -r state base author age_h ref title <<<"$info"
+
+[ "$base" = "$OWNER/$repo" ] || die "PR does not belong to $OWNER/$repo"
+
+[[ $age_h =~ ^[0-9]+$ ]] || die "could not read PR activity time"
+trusted=no
+for a in $TRUSTED_AUTHORS; do [ "$author" = "$a" ] && trusted=yes; done
+
+echo "#$num [$state] $title"
+echo "  branch: $ref | author: $author | last activity: ${age_h}h ago"
+
+[ "$mode" = --check ] && exit 0
+
+[ "$state" = open ] || { echo "  already $state, nothing to do"; exit 0; }
+[ "$trusted" = yes ] || die "author $author is not in the trusted list; ask Håkan"
+[ "$age_h" -ge "$RECENT_HOURS" ] || die "activity in the last ${RECENT_HOURS}h; ask Håkan"
+
+gh api -X PATCH "repos/$OWNER/$repo/pulls/$num" -f state=closed -q '"  closed: #\(.number) \(.state)"'

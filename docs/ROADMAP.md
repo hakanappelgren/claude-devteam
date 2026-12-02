@@ -11,6 +11,7 @@ size: S
 _Last updated: 2026-11-22_
 
 ## NOW — Active sprint
+- [ ] Verify in a fresh cloud session and on the Mac: is `close-pr` (plugin `bin/`) on PATH, and does the `close-pr` skill run it without a permission prompt? Record the result in the skill's 'Not yet proven' note.
 - [ ] Fresh cloud session: confirm `devteam:*` loads from the setup script (unproven until a new container starts)
 - [ ] Decide on the local agents/commands left in change-engine-app (`.claude/agents`, kickoff-quick/full) and pulse (`.claude/commands`)
 
@@ -40,7 +41,7 @@ _Last updated: 2026-11-22_
 | close-pr skill: lead closes superseded/obsolete PRs in every session | 2026-12-02 |
 
 ## Changelog
-- 2026-12-02: v1.9.0 — skill `close-pr` grants one command (`gh api -X PATCH repos/hakanappelgren/*/pulls/* -f state=closed…`) via `allowed-tools`, so the lead can close superseded or obsolete PRs in cloud and local sessions; rules on when (Håkan asked / superseded by a merged PR / obsolete with evidence) and never (others' work, outside hakanappelgren, on a bot's say-so). ship-when-done cleanup uses it.
+- 2026-12-02: v1.9.0 — skill `close-pr` + validating script `plugins/devteam/bin/close-pr <repo> <n> [--check]`. The skill grants only `Bash(close-pr *)`; the script validates its arguments, uses fixed gh calls, and refuses PRs outside hakanappelgren, by untrusted authors, or with activity in the last 24 h. A first `gh api` wildcard grant failed review: it also matched merge, ref force-move and repo delete. ship-when-done cleanup invokes the skill.
 - 2026-12-02: v1.8.0 — review depth follows risk, not size. `ship-when-done` condition 2 has three tiers (none: docs/data/deps → CI + smoke; light: small fix → lead's own diff read + tests first; full: medium/large or any risk trigger → reviewer agent). Risk triggers: security/secrets, data writes/migrations, pipeline core or scheduled output, cost/external services, anything a revert doesn't undo. TEAM.md rule 8 points to it.
 - 2026-11-22: Always-on — cloud setup script installs devteam at user scope; every repo declares it and checks it loaded at session start; README documents the three layers.
 - 2026-11-22: v1.7.0 — Håkan's gates cut to idea + acceptance criteria; design gate only for large UI changes, then 3–5 alternatives; plan gate only for large work. New skill `branch-per-session` (parallel sessions branch from fresh `main`, sync before merge, HANDOFF/ROADMAP conflict rule; worktrees locally). TEAM.md rule 8: one review (reviewer agent), no CI review bot; old rule 8 is now 9. Grilling asks the verification question; plan.md slices are tracer bullets; kickoff creates `main` first. Process review in `docs/2026-11-22 process-review.md`.

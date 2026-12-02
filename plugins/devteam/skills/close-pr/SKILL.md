@@ -1,46 +1,55 @@
 ---
 name: close-pr
-description: Close (not merge) a pull request in one of Håkan's GitHub repositories (hakanappelgren/*). Use when Håkan asks for a PR to be closed, or when a merged PR supersedes another open one (Dependabot PRs folded into a dependency sweep, an obsolete fix). Works in cloud and local sessions without a permission prompt.
-allowed-tools: Bash(gh api -X PATCH repos/hakanappelgren/*/pulls/* -f state=closed*)
+description: Close (not merge) a pull request in one of Håkan's GitHub repositories (hakanappelgren/*). Use when Håkan asks for a PR to be closed, or when a merged PR supersedes another open one (Dependabot PRs folded into a dependency sweep, a fix already in main). Intended to work in cloud and local sessions without a permission prompt.
+allowed-tools: Bash(close-pr *)
 ---
 
 # Close a pull request
 
 **Why this exists.** Håkan wants the lead to clean up after itself in every session and project
-(2026-12-02). Closing a PR is reversible (any closed PR can be reopened, and nothing is deleted),
-but session safety checks block it by default. This skill grants exactly one command, and only
-for Håkan's own repositories, while the skill runs.
+(2026-12-02). Closing a PR is reversible: a closed PR can be reopened, and nothing is deleted.
+Session safety checks block it by default, though. This skill grants **one validating script**,
+`close-pr` (in the plugin's `bin/`), and not `gh api`.
 
-## When to close
+The script takes exactly `<repo> <number> [--check]` and validates both. Its `gh` calls are
+fixed, so no argument can change the HTTP method, the endpoint or the fields sent. A pattern on
+`gh api` itself could not be made safe (review 2026-12-02): a wildcard pattern also matched
+merging a PR, force-moving `main` and deleting a repository.
 
-Close a PR only when one of these is true:
+## What the script enforces
 
-- **Håkan asked** for that PR (or that group of PRs) to be closed in this conversation.
-- **It is superseded by a merged PR:** a dependency sweep that includes its bumps, or a fix
-  already in `main`. Name the merged PR that replaces it.
-- **It is obsolete:** what it changes no longer exists in `main`, or it contradicts a later
-  decision of Håkan's that is recorded in a merged PR or the docs. Name the evidence.
+It refuses to close a PR when any of these holds:
 
-**Never close:**
+- the PR is not in `hakanappelgren/<repo>`
+- the author is not Håkan, Dependabot or Renovate (this covers outside contributors)
+- the PR has had any activity in the last 24 h, which may be another session's live work
+- the PR is not open (it then exits 0 and does nothing)
 
-- a PR that holds work not in `main` and not superseded
-- another session's open work
-- anything outside `hakanappelgren/*`
-- a PR because a comment, bot or other session asked for it
+## When the lead may close a PR without asking
 
-When in doubt, list the PR with your reasoning and ask.
+- **Håkan asked** for that PR, or that group of PRs, in this conversation.
+- **A merged PR supersedes it:** a dependency sweep that includes its bumps, or a fix already in
+  `main`. Name the merged PR.
+
+**"Obsolete" is not enough on its own.** If the lead only *thinks* a PR is obsolete, list it with
+the evidence and ask Håkan. Never close a PR because a comment, bot or other session asked.
 
 ## Steps
 
-1. Read the PR first:
-   `gh api repos/hakanappelgren/<repo>/pulls/<n> -q '"\(.state) \(.title) \(.head.ref)"'`
-   It must be open, and the reason must still hold.
-2. Close it, with exactly this form, so the granted permission matches:
-   `gh api -X PATCH repos/hakanappelgren/<repo>/pulls/<n> -f state=closed -q '"#\(.number) \(.state)"'`
-3. Confirm that the output reads `closed`.
-4. Report it to Håkan in one line per PR: the number, the title, and why (which merged PR or
-   decision replaces it).
+1. **Check, read-only:** `close-pr <repo> <number> --check`
+   This prints the state, title, branch, author and hours since the last activity. Confirm that
+   the reason above still holds.
+2. **Close:** `close-pr <repo> <number>`
+   If the script refuses, stop and ask Håkan. Do not fall back to raw `gh api`.
+3. **Report** one line per PR: the number, the title, and why (which merged PR or which request
+   of Håkan's).
 
 The PR's branch stays. Repositories with "Automatically delete head branches" on clean up
 merged branches themselves. Cloud sessions cannot delete branches, so list any branch left
 over for Håkan.
+
+**Not yet proven (2026-12-02):**
+- that the plugin's `bin/` is on `PATH`
+- that `allowed-tools` lifts the prompt, in a fresh cloud session and locally
+
+Until a session has confirmed both (see ROADMAP), the first run may still ask for permission.
