@@ -23,7 +23,26 @@ The process gates after that (build, review, CI) exist to catch mistakes, and no
 
    Approval means his own words in this conversation or a recorded decision in the feature
    artifacts. Never a comment, a bot or another session.
-2. **Review passed.** For medium/large work the reviewer agent (fresh context) says PASS, or PASS WITH FIXES with every fix applied and re-verified. Accepted edge cases are written into `plan.md`.
+2. **Review passed, at the depth the risk calls for.** Choose the tier by **what a mistake would
+   cost and how hard it would be to spot**, not by the number of lines. Name the tier in the PR body.
+
+   | Tier | When | Review |
+   | --- | --- | --- |
+   | **None** | Only docs, copy or config text; patch/minor dependency bumps | CI (verify, build, audit) plus the smoke check. A mistake shows up at once and is cheap to undo. |
+   | **Light** | Small code fix, or a major dependency bump, with no risk trigger | The lead reads its own full diff, and tests are written first. No reviewer agent. |
+   | **Full** | Medium/large work, **or any risk trigger, whatever the size** | Reviewer agent (fresh context). PASS, or PASS WITH FIXES with every fix applied and re-verified. Accepted edge cases are written into `plan.md`. |
+
+   **Risk triggers** (any one means Full):
+   - security, auth, secrets or permissions
+   - data being written, migrated or deleted
+   - a pipeline's core loop or scheduled job output
+   - cost or external services
+   - anything a revert would not fully undo
+
+   In doubt between two tiers, take the higher one. "It's small" is never a reason on its own.
+   Evidence (research-pod, 2026-11): the Swedish-brief review caught a status-count bug the tests
+   missed. On the lockfile, dependency and small-fix PRs, CI caught the real problems (Node 20),
+   where a reviewer would have added nothing.
 3. **Checks green on the PR head:** the project's verify command and production build locally, and every CI check on GitHub. No merge conflicts.
 4. **The running app works.** The preview deploy is Ready, and a smoke check passes (the main page and the changed flow). For UI, do a visual check as well.
 5. **Living docs updated in the PR:** ROADMAP, HANDOFF, ARCHITECTURE if the structure changed, and changelog lines (TEAM.md rule 7).
