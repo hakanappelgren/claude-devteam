@@ -16,7 +16,7 @@ One lead, five specialists. The lead is the main session — it talks to Håkan,
 
 ## Process skills
 
-Agents and commands call these by name: **grilling** (settle decisions in rounds, recommended answer each), **systematic-debugging** (root cause before fix), **verification-before-completion** (no claim without a command run and read), **security-patch-autoship** (when the lead may ship a security fix without asking), **ship-when-done** (merge + verify + clean up once a change is finished), **branch-per-session** (each task its own branch from a fresh `main`, synced before merge — Håkan runs parallel sessions).
+Agents and commands call these by name: **grilling** (settle decisions in rounds, recommended answer each), **systematic-debugging** (root cause before fix), **verification-before-completion** (no claim without a command run and read), **security-patch-autoship** (when the lead may ship a security fix without asking), **ship-when-done** (merge + verify + clean up once a change is finished), **close-pr** (close superseded or obsolete PRs in Håkan's repos), **branch-per-session** (each task its own branch from a fresh `main`, synced before merge — Håkan runs parallel sessions).
 
 ## Model policy
 

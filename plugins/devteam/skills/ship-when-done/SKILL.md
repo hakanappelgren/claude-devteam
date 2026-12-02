@@ -60,7 +60,8 @@ The process gates after that (build, review, CI) exist to catch mistakes, and no
    - smoke-check production
    - if it is broken: revert at once (no asking), confirm the rollback deployed, then report
 4. **Clean up:**
-   - delete the merged branch
+   - delete the merged branch (automatic where "Automatically delete head branches" is on; cloud sessions cannot delete branches, so list leftovers for Håkan)
+   - close open PRs the merge supersedes: invoke skill `close-pr` (the grant only applies while it runs)
    - unsubscribe from the PR
    - cancel pending check-ins for it
    - switch the local clone back to the default branch
