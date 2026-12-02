@@ -36,8 +36,10 @@ _Last updated: 2026-11-22_
 | Ship-when-done: lead merges finished work, verifies, cleans up | 2026-11-12 |
 | Always-on: setup script (cloud), user scope (Mac), all 11 repos aligned | 2026-11-22 |
 | Process review; size-based gates, design alternatives, branch-per-session, one review | 2026-11-22 |
+| Review depth by risk: none / light / full + risk triggers (ship-when-done) | 2026-12-02 |
 
 ## Changelog
+- 2026-12-02: v1.8.0 — review depth follows risk, not size. `ship-when-done` condition 2 has three tiers (none: docs/data/deps → CI + smoke; light: small fix → lead's own diff read + tests first; full: medium/large or any risk trigger → reviewer agent). Risk triggers: security/secrets, data writes/migrations, pipeline core or scheduled output, cost/external services, anything a revert doesn't undo. TEAM.md rule 8 points to it.
 - 2026-11-22: Always-on — cloud setup script installs devteam at user scope; every repo declares it and checks it loaded at session start; README documents the three layers.
 - 2026-11-22: v1.7.0 — Håkan's gates cut to idea + acceptance criteria; design gate only for large UI changes, then 3–5 alternatives; plan gate only for large work. New skill `branch-per-session` (parallel sessions branch from fresh `main`, sync before merge, HANDOFF/ROADMAP conflict rule; worktrees locally). TEAM.md rule 8: one review (reviewer agent), no CI review bot; old rule 8 is now 9. Grilling asks the verification question; plan.md slices are tracer bullets; kickoff creates `main` first. Process review in `docs/2026-11-22 process-review.md`.
 - 2026-11-22: plugin verified loading in cloud sessions since the repo went public (2026-11-20).
