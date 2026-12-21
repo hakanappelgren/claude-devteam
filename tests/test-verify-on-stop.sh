@@ -98,5 +98,21 @@ fi
 
 cd /tmp && CLAUDE_PROJECT_DIR=/tmp expect "outside a git repo passes" 0
 
+# Subagents: only the builder is held to a green verify.
+new_repo check; echo 1 > .result; echo x >> app.js
+STOP='{"hook_event_name":"SubagentStop","agent_type":"devteam:reviewer","stop_hook_active":false}'
+expect "SubagentStop reviewer: never blocked" 0
+STOP='{"hook_event_name":"SubagentStop","agent_type":"devteam:test-writer","stop_hook_active":false}'
+expect "SubagentStop test-writer: never blocked" 0
+expect_runs "  ...the check did not run for them" 0
+STOP='{"hook_event_name":"SubagentStop","agent_type":"devteam:builder","stop_hook_active":false}'
+expect "SubagentStop builder: blocked on red" 2
+
+# The cwd in the hook input wins over the session start directory.
+new_repo check; echo 1 > .result; echo x >> app.js; repo=$PWD
+cd /tmp; export CLAUDE_PROJECT_DIR=/tmp
+STOP='{"hook_event_name":"Stop","cwd":"'"$repo"'","stop_hook_active":false}'
+expect "cwd from the hook input is used" 2
+
 echo
 [ "$fails" -eq 0 ] && echo "All tests passed." || { echo "$fails test(s) failed."; exit 1; }

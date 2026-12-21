@@ -1,53 +1,59 @@
 #!/usr/bin/env bash
-# auto-merge — hand the merge of a pull request to GitHub (never merge directly).
+# auto-merge — let GitHub's branch rule decide the merge of a pull request.
 #
-#   auto-merge <repo> <number> --check   print the PR's facts and whether GitHub can gate it
-#   auto-merge <repo> <number>           turn on auto-merge (squash, pinned to the current head)
+#   auto-merge <repo> <number> --check   print the PR's facts and what GitHub will wait for
+#   auto-merge <repo> <number>           merge it through the branch rule
 #
-# GitHub then merges only when the base branch's required status checks pass and the branch
-# is mergeable. The script refuses when the base branch has no required checks: auto-merge
-# would then merge at once, which is the lead deciding again, not the machine.
+# The lead never merges on its own judgment. This script only acts when the default branch has
+# required status checks, and then:
+#   - checks already green (GitHub reports the PR "clean"): squash-merge pinned to the head SHA the
+#     script read; GitHub refuses if the rule is not met or the head moved;
+#   - checks still running: turn on GitHub auto-merge; GitHub merges when the checks pass.
+#     Pinned to the head where GraphQL is allowed (local sessions); in cloud sessions it is not,
+#     so the caller compares the merged head with the one printed here (skill ship-when-done).
 #
-# Every argument is validated and the gh calls are fixed: no argument can change the HTTP
-# method, the endpoint or the fields sent. Exit 2 = refused (the reason is on stderr).
-set -euo pipefail
+# Every argument is validated and the gh calls are fixed: no argument can change the HTTP method,
+# the endpoint or the fields sent. Any failed lookup is a refusal. Exit 2 = refused (reason on
+# stderr). Works with macOS bash 3.2.
+set -uo pipefail
 
 OWNER="hakanappelgren"
 
 die() { echo "auto-merge: $*" >&2; exit 2; }
+lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+clean() { printf '%s' "$1" | tr -d '[:cntrl:]' | cut -c1-100; }
 
 [ $# -eq 2 ] || [ $# -eq 3 ] || die "usage: auto-merge <repo> <number> [--check]"
 repo=$1
 num=$2
-mode=${3:-enable}
-[ "$mode" = enable ] || [ "$mode" = --check ] || die "third argument may only be --check"
+mode=${3:-merge}
+[ "$mode" = merge ] || [ "$mode" = --check ] || die "third argument may only be --check"
 [[ $repo =~ ^[A-Za-z0-9._-]+$ ]] || die "invalid repo name"
 [ "$repo" != . ] && [ "$repo" != .. ] || die "invalid repo name"
 [[ $num =~ ^[1-9][0-9]{0,6}$ ]] || die "invalid PR number"
 
 info=$(gh api "repos/$OWNER/$repo/pulls/$num" \
-  -q '[.state, (.draft | tostring), .base.repo.full_name, .base.ref, .base.repo.default_branch, .head.repo.full_name, .head.sha, .node_id, .title] | @tsv')
-IFS=$'\t' read -r state draft base base_ref default_branch head_repo head_sha node_id title <<<"$info"
-
-clean() { printf '%s' "$1" | tr -d '[:cntrl:]' | cut -c1-100; }
+  -q '[.state, (.draft | tostring), .base.repo.full_name, .base.ref, .base.repo.default_branch, (.head.repo.full_name // "none"), .head.sha, .node_id, (.mergeable_state // "unknown"), .title] | @tsv' 2>/dev/null) \
+  || die "could not read PR #$num in $OWNER/$repo"
+IFS=$'\t' read -r state draft base base_ref default_branch head_repo head_sha node_id mstate title <<<"$info"
 title=$(clean "$title")
 
-[ "${base,,}" = "${OWNER,,}/${repo,,}" ] || die "PR does not belong to $OWNER/$repo"
+[ "$(lower "$base")" = "$(lower "$OWNER/$repo")" ] || die "PR does not belong to $OWNER/$repo"
 [[ $head_sha =~ ^[0-9a-f]{40}$ ]] || die "could not read the PR head"
+[[ $base_ref =~ ^[A-Za-z0-9._/-]+$ ]] || die "unexpected base branch name"
 
-# Required status checks on the base branch: classic branch protection or a ruleset.
-required=$(
-  {
-    gh api "repos/$OWNER/$repo/branches/$base_ref" \
-      -q '(.protection.required_status_checks.checks // [] | map(.context)) + (.protection.required_status_checks.contexts // []) | .[]' 2>/dev/null || true
-    gh api "repos/$OWNER/$repo/rules/branches/$base_ref" \
-      -q '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context' 2>/dev/null || true
-  } | tr -d '[:cntrl:]' | sort -u | paste -sd, -
-)
-allow=$(gh api "repos/$OWNER/$repo" -q '.allow_auto_merge | tostring' 2>/dev/null || echo unknown)
+# Required status checks: classic protection and rulesets. A failed call is a refusal, never data.
+prot=$(gh api "repos/$OWNER/$repo/branches/$base_ref" \
+  -q '(.protection.required_status_checks.checks // [] | map(.context)) + (.protection.required_status_checks.contexts // []) | .[]' 2>/dev/null) \
+  || die "could not read the protection of $base_ref; ask Håkan"
+rules=$(gh api "repos/$OWNER/$repo/rules/branches/$base_ref" \
+  -q '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context' 2>/dev/null) \
+  || die "could not read the rulesets of $base_ref; ask Håkan"
+required=$(printf '%s\n%s\n' "$prot" "$rules" | grep -E '^[A-Za-z0-9 ._:/()-]{1,100}$' | sort -u | paste -sd, -)
+allow=$(gh api "repos/$OWNER/$repo" -q '.allow_auto_merge | tostring' 2>/dev/null) || allow=unknown
 
 echo "#$num [$state$([ "$draft" = true ] && echo ", draft")] $title"
-echo "  base: $base_ref (default: $default_branch) | head: ${head_sha:0:7}"
+echo "  base: $base_ref (default: $default_branch) | head: $head_sha | GitHub state: $mstate"
 echo "  required checks on $base_ref: ${required:-none} | auto-merge allowed in repo: $allow"
 
 [ "$mode" = --check ] && exit 0
@@ -55,16 +61,33 @@ echo "  required checks on $base_ref: ${required:-none} | auto-merge allowed in 
 [ "$state" = open ] || die "PR is $state"
 [ "$draft" = false ] || die "draft PR; mark it ready first"
 [ "$base_ref" = "$default_branch" ] || die "base is $base_ref, not the default branch"
-[ "${head_repo,,}" = "${OWNER,,}/${repo,,}" ] || die "head is in another repository (fork); ask Håkan"
-[ -n "$required" ] || die "no required status checks on $base_ref: GitHub would merge at once. Set up the branch rule (README: Repo setup for auto-merge) or ask Håkan to merge"
-[ "$allow" = true ] || die "auto-merge is off in the repo settings (Settings → General → Allow auto-merge)"
+[ "$(lower "$head_repo")" = "$(lower "$OWNER/$repo")" ] || die "head is in another repository (fork); ask Håkan"
+[ -n "$required" ] || die "no required status checks on $base_ref: nothing but the lead would decide. Set up the branch rule (README: Repo setup for auto-merge) or ask Håkan to merge"
 
-# GraphQL where it is allowed (local sessions), the session proxy's endpoint in cloud sessions.
-if gh api graphql -f query='mutation($id: ID!, $oid: GitObjectID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH, expectedHeadOid: $oid}) { pullRequest { number } } }' \
-     -f id="$node_id" -f oid="$head_sha" >/dev/null 2>&1; then
-  echo "  auto-merge on: GitHub squash-merges ${head_sha:0:7} when [$required] pass"
-elif gh api -X PUT "repos/$OWNER/$repo/pulls/$num/ccr/auto_merge" -f merge_method=squash >/dev/null 2>&1; then
-  echo "  auto-merge on: GitHub squash-merges when [$required] pass (head not pinned: re-run after any push)"
-else
-  die "GitHub refused to turn on auto-merge; check the PR's merge box, or ask Håkan"
-fi
+case "$mstate" in
+  clean)
+    # Every required check is green and the branch is mergeable: GitHub merges now, pinned to head.
+    if out=$(gh api -X PUT "repos/$OWNER/$repo/pulls/$num/merge" -f merge_method=squash -f sha="$head_sha" -q '.sha' 2>&1); then
+      echo "  merged by GitHub: head $head_sha → $(clean "$out")"
+      exit 0
+    fi
+    die "GitHub refused the merge: $(clean "$out")"
+    ;;
+  blocked|unstable|behind|has_hooks|unknown)
+    [ "$mstate" = behind ] && die "branch is behind $base_ref: merge $base_ref in, re-run checks, then run this again"
+    [ "$allow" = true ] || die "checks not green yet and auto-merge is off in the repo (Settings → General → Allow auto-merge)"
+    if out=$(gh api graphql -f query='mutation($id: ID!, $oid: GitObjectID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH, expectedHeadOid: $oid}) { pullRequest { number } } }' \
+         -f id="$node_id" -f oid="$head_sha" 2>&1); then
+      echo "  auto-merge on, pinned to $head_sha: GitHub merges when [$required] pass"
+      exit 0
+    fi
+    echo "  GraphQL refused ($(clean "$out")); trying the session endpoint"
+    if out=$(gh api -X PUT "repos/$OWNER/$repo/pulls/$num/ccr/auto_merge" -f merge_method=squash 2>&1); then
+      echo "  auto-merge on (NOT pinned): GitHub merges when [$required] pass. After the merge, check that the merged head is $head_sha"
+      exit 0
+    fi
+    die "GitHub refused to turn on auto-merge: $(clean "$out")"
+    ;;
+  dirty) die "merge conflict with $base_ref: resolve it first" ;;
+  *)     die "unexpected GitHub state '$mstate'; ask Håkan" ;;
+esac

@@ -12,18 +12,36 @@
 # - skip when nothing changed: a clean tree on a commit already on the remote default branch,
 #   or the same code state that already passed (a Q&A turn costs nothing)
 # - give up after 3 failures on the same code state: then let it stop, and say so, so it is
-#   reported instead of looping (Claude Code also overrides after 8 blocks in a row)
+#   reported instead of looping (Claude Code itself ends the turn after 8 blocks in a row:
+#   code.claude.com/docs/en/hooks, Stop)
 # - opt out per session or machine with DEVTEAM_VERIFY_ON_STOP=0
+# - subagents: only the builder is held to a green verify. The reviewer and test-writer may
+#   legitimately finish with a red verify (they report it), and the others do not write code.
 # State lives in the repo's git dir (never committed, per worktree).
 
 MAX_FAILS=3
 TAIL_LINES=60
 
-cat >/dev/null   # the hook JSON is not needed: the state below decides
+input=$(cat)
 [ "${DEVTEAM_VERIFY_ON_STOP:-1}" = 0 ] && exit 0
 
-cd "${CLAUDE_PROJECT_DIR:-$PWD}" 2>/dev/null || exit 0
-top=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+# Read a top-level string field from the hook JSON without jq (values here hold no quotes).
+field() { printf '%s' "$input" | sed -n 's/.*"'"$1"'"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1; }
+
+if [ "$(field hook_event_name)" = SubagentStop ]; then
+  case "$(field agent_type)" in
+    builder|*:builder) ;;
+    *) exit 0 ;;
+  esac
+fi
+
+# The directory the agent works in; the session's start directory if the input has none.
+dir=$(field cwd)
+top=""
+for d in "$dir" "${CLAUDE_PROJECT_DIR:-}" "$PWD"; do
+  [ -n "$d" ] && top=$(cd "$d" 2>/dev/null && git rev-parse --show-toplevel 2>/dev/null) && break
+done
+[ -n "$top" ] || exit 0
 cd "$top" || exit 0
 gitdir=$(git rev-parse --absolute-git-dir 2>/dev/null) || exit 0
 

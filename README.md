@@ -15,9 +15,13 @@ not in the prompt:
 - **Verify on stop:** a session or subagent cannot finish while the project's check is red. It runs
   `scripts/check.sh`, or else `npm run verify`, only when the code changed since the last green
   run, and lets go after 3 failures on the same code state so the failure is reported, not looped.
-  Turn it off with `DEVTEAM_VERIFY_ON_STOP=0`. It runs outside any sandbox, like any hook.
+  Subagents: only the builder is held to it; the reviewer and test-writer report a red verify.
+  A verify that is red for reasons outside the code (dependencies not installed in a fresh
+  container) also blocks, up to 3 times. Turn it off with `DEVTEAM_VERIFY_ON_STOP=0`. It runs
+  outside any sandbox, like any hook.
 
-Tests: `bash tests/test-check-living-docs.sh` and `bash tests/test-verify-on-stop.sh`.
+Tests: `bash tests/test-check-living-docs.sh`, `bash tests/test-verify-on-stop.sh` and
+`bash tests/test-auto-merge.sh` (stub `gh`, no network).
 
 `bin/` holds two validating scripts the skills grant instead of raw `gh api`: `close-pr` and
 `auto-merge` (see below).
@@ -59,7 +63,9 @@ auto-merge, and GitHub merges once the required checks pass. Each repo needs, on
 1. **A CI job with a stable name** that runs the project's verify and build on every PR (not behind
    a condition: a skipped job counts as passed).
 2. **A branch rule on the default branch** (Settings → Rules → Rulesets, or Branches) that requires
-   a PR and that job by name, with the branch up to date before merging. On a private repo this
+   a PR and that job by name, tied to the GitHub Actions app (otherwise a commit status anyone with
+   write access posts can satisfy it), with the branch up to date before merging, and with no
+   bypass for admins: the session acts as Håkan. On a private repo this
    needs a paid GitHub plan; without it `auto-merge` refuses and the PR waits for Håkan.
 3. **Settings → General → Allow auto-merge** on (and "Automatically delete head branches").
 4. **Deny rules** in `.claude/settings.json`, so the rule above cannot be bypassed from a session:
@@ -68,7 +74,8 @@ auto-merge, and GitHub merges once the required checks pass. Each repo needs, on
 "permissions": {
   "deny": ["Bash(gh pr merge *)", "Bash(gh api *merge*)", "Bash(git push * main*)",
            "Bash(git push --force*)", "Bash(git * --hard*)", "Bash(git clean *)",
-           "Read(.env)", "Read(.env.*)"]
+           "Read(.env)", "Read(.env.local)", "Read(.env.*.local)",
+           "Bash(git push *:main*)"]
 }
 ```
 
@@ -77,7 +84,7 @@ Check with `auto-merge <repo> <number> --check`: it prints the required checks G
 ## Changing the team
 
 Edit here, never in a project. Then bump `version` in `plugins/devteam/.claude-plugin/plugin.json`,
-open a PR and merge. Then refresh the local copy — updating the marketplace alone is **not**
+open a PR, which Håkan merges (this repo has no CI, so `auto-merge` refuses here). Then refresh the local copy — updating the marketplace alone is **not**
 enough, each project keeps its installed version until it is reinstalled:
 
 ```bash
