@@ -5,8 +5,8 @@ Both sources are MIT-licensed. The MIT licence requires the copyright notice to 
 | Skill | Source | Licence |
 |---|---|---|
 | `skills/grilling` | github.com/mattpocock/skills — `skills/productivity/grilling` (adapted) | MIT, © 2026 Matt Pocock |
-| `skills/systematic-debugging` | github.com/obra/superpowers (text files only; scripts and test fixtures omitted) | MIT, © 2025 Jesse Vincent |
-| `skills/verification-before-completion` | github.com/obra/superpowers | MIT, © 2025 Jesse Vincent |
+| `skills/systematic-debugging` | github.com/obra/superpowers (text files only, scripts and test fixtures omitted; adapted: SKILL.md rewritten in a plain register, anecdotes removed) | MIT, © 2025 Jesse Vincent |
+| `skills/verification-before-completion` | github.com/obra/superpowers (adapted: rewritten in a plain register) | MIT, © 2025 Jesse Vincent |
 
 Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
 associated documentation files (the "Software"), to deal in the Software without restriction,

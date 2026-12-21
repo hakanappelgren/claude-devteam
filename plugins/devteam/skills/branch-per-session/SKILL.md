@@ -51,8 +51,9 @@ Right before the merge (after review passed, inside `ship-when-done`):
    Resolve conflicts, then re-run the project's verify command and build, push, and wait for green CI.
    If the conflict touched code the review covered, the reviewer sees the merged diff again.
 3. **It did not move** → go ahead.
-4. Squash-merge with the expected head SHA, so a session that pushed in between makes the merge
-   fail instead of being overwritten.
+4. Hand the merge to GitHub with `auto-merge` (skill `ship-when-done`). A direct merge is pinned
+   to the head it read, so a session that pushed in between makes it fail; with auto-merge on,
+   nobody pushes to the branch any more, and the merged head is compared after the merge.
 
 ### The living docs always conflict — handle them like this
 

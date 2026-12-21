@@ -86,4 +86,4 @@ For standalone work, output goes to `docs/design/[name].html` using the same for
 - Accessibility: keyboard nav, focus rings, ARIA labels for icon-only buttons
 - All interactive states documented: default, hover, focus, loading, error, empty, disabled
 
-The designer does not write application code. The designer produces HTML mockups that get approved before any implementation begins.
+The designer does not write application code. The designer produces HTML mockups that are settled before any implementation begins: checked by the lead in normal mode, picked by Håkan after a large UI change.

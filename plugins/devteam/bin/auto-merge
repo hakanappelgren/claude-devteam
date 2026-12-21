@@ -1,0 +1,113 @@
+#!/usr/bin/env bash
+# auto-merge — let GitHub's branch rule decide the merge of a pull request.
+#
+#   auto-merge <repo> <number> --check   print the PR's facts and what GitHub will wait for
+#   auto-merge <repo> <number>           merge it through the branch rule
+#
+# The lead never merges on its own judgment. This script only acts when the default branch has
+# required status checks, and then:
+#   - checks already green (GitHub reports the PR "clean"): squash-merge pinned to the head SHA the
+#     script read; GitHub refuses if the rule is not met or the head moved;
+#   - checks still running: turn on GitHub auto-merge; GitHub merges when the checks pass.
+#     Pinned to the head where GraphQL is allowed (local sessions); in cloud sessions it is not,
+#     so the caller compares the merged head with the one printed here (skill ship-when-done).
+#
+# The session acts as Håkan, who owns the repos, so the rule must bind him too: the script refuses
+# unless classic protection enforces it for admins and no ruleset lets the caller bypass it.
+#
+# Every argument is validated and the gh calls are fixed: no argument can change the HTTP method,
+# the endpoint or the fields sent. Any failed lookup is a refusal. Exit 2 = refused (reason on
+# stderr). Works with macOS bash 3.2.
+set -uo pipefail
+
+OWNER="hakanappelgren"
+
+die() { echo "auto-merge: $*" >&2; exit 2; }
+lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
+clean() { printf '%s' "$1" | tr -d '[:cntrl:]' | cut -c1-100; }
+
+[ $# -eq 2 ] || [ $# -eq 3 ] || die "usage: auto-merge <repo> <number> [--check]"
+repo=$1
+num=$2
+mode=${3:-merge}
+[ "$mode" = merge ] || [ "$mode" = --check ] || die "third argument may only be --check"
+[[ $repo =~ ^[A-Za-z0-9._-]+$ ]] || die "invalid repo name"
+[ "$repo" != . ] && [ "$repo" != .. ] || die "invalid repo name"
+[[ $num =~ ^[1-9][0-9]{0,6}$ ]] || die "invalid PR number"
+
+info=$(gh api "repos/$OWNER/$repo/pulls/$num" \
+  -q '[.state, (.draft | tostring), .base.repo.full_name, .base.ref, .base.repo.default_branch, (.head.repo.full_name // "none"), .head.sha, .node_id, (.mergeable_state // "unknown"), .title] | @tsv' 2>/dev/null) \
+  || die "could not read PR #$num in $OWNER/$repo"
+IFS=$'\t' read -r state draft base base_ref default_branch head_repo head_sha node_id mstate title <<<"$info"
+title=$(clean "$title")
+
+[ "$(lower "$base")" = "$(lower "$OWNER/$repo")" ] || die "PR does not belong to $OWNER/$repo"
+[[ $head_sha =~ ^[0-9a-f]{40}$ ]] || die "could not read the PR head"
+[[ $base_ref =~ ^[A-Za-z0-9._/-]+$ ]] || die "unexpected base branch name"
+
+# Required status checks: classic protection and rulesets. A failed call is a refusal, never data.
+prot=$(gh api "repos/$OWNER/$repo/branches/$base_ref" \
+  -q '(.protection.required_status_checks.checks // [] | map(.context)) + (.protection.required_status_checks.contexts // []) | .[]' 2>/dev/null) \
+  || die "could not read the protection of $base_ref; ask Håkan"
+rules=$(gh api "repos/$OWNER/$repo/rules/branches/$base_ref" \
+  -q '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context' 2>/dev/null) \
+  || die "could not read the rulesets of $base_ref; ask Håkan"
+required=$(printf '%s\n%s\n' "$prot" "$rules" | grep -E '^[A-Za-z0-9 ._:/()-]{1,100}$' | sort -u | paste -sd, -)
+allow=$(gh api "repos/$OWNER/$repo" -q '.allow_auto_merge | tostring' 2>/dev/null) || allow=unknown
+
+# Can the caller bypass the rule? Classic: enforce_admins must be on. Rulesets: each one on the
+# branch must report current_user_can_bypass == "never". Unknown counts as "can bypass".
+bypass=no
+if [ -n "$(printf '%s' "$prot" | tr -d '[:space:]')" ]; then
+  ea=$(gh api "repos/$OWNER/$repo/branches/$base_ref/protection/enforce_admins" -q '.enabled | tostring' 2>/dev/null) || ea=unknown
+  [ "$ea" = true ] || bypass="admins can bypass the branch protection (enforce_admins: $ea)"
+fi
+ids=$(gh api "repos/$OWNER/$repo/rules/branches/$base_ref" -q '.[].ruleset_id' 2>/dev/null) \
+  || die "could not read the rulesets of $base_ref; ask Håkan"
+for id in $(printf '%s\n' "$ids" | grep -E '^[0-9]{1,12}$' | sort -u); do
+  cb=$(gh api "repos/$OWNER/$repo/rulesets/$id" -q '.current_user_can_bypass // "unknown"' 2>/dev/null) || cb=unknown
+  [ "$cb" = never ] || { bypass="the caller can bypass ruleset $id (current_user_can_bypass: $cb)"; break; }
+done
+
+echo "#$num [$state$([ "$draft" = true ] && echo ", draft")] $title"
+echo "  base: $base_ref (default: $default_branch) | head: $head_sha | GitHub state: $mstate"
+echo "  required checks on $base_ref: ${required:-none} | auto-merge allowed in repo: $allow"
+echo "  rule binds this caller: $([ "$bypass" = no ] && echo yes || echo "no — $bypass")"
+
+[ "$mode" = --check ] && exit 0
+
+[ "$state" = open ] || die "PR is $state"
+[ "$draft" = false ] || die "draft PR; mark it ready first"
+[ "$base_ref" = "$default_branch" ] || die "base is $base_ref, not the default branch"
+[ "$(lower "$head_repo")" = "$(lower "$OWNER/$repo")" ] || die "head is in another repository (fork); ask Håkan"
+[ -n "$required" ] || die "no required status checks on $base_ref: nothing but the lead would decide. Set up the branch rule (README: Repo setup for auto-merge) or ask Håkan to merge"
+[ "$bypass" = no ] || die "$bypass: GitHub would not hold this caller to the checks. Fix the rule (README: Repo setup for auto-merge) or ask Håkan to merge"
+
+case "$mstate" in
+  clean)
+    # Every required check is green and the branch is mergeable: GitHub merges now, pinned to head.
+    if out=$(gh api -X PUT "repos/$OWNER/$repo/pulls/$num/merge" -f merge_method=squash -f sha="$head_sha" -q '.sha' 2>&1); then
+      echo "  merged by GitHub: head $head_sha → $(clean "$out")"
+      exit 0
+    fi
+    die "GitHub refused the merge: $(clean "$out")"
+    ;;
+  unstable) die "a CI check that is not required is red; fix it or ask Håkan" ;;
+  blocked|behind|has_hooks|unknown)
+    [ "$mstate" = behind ] && die "branch is behind $base_ref: merge $base_ref in, re-run checks, then run this again"
+    [ "$allow" = true ] || die "checks not green yet and auto-merge is off in the repo (Settings → General → Allow auto-merge)"
+    if out=$(gh api graphql -f query='mutation($id: ID!, $oid: GitObjectID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH, expectedHeadOid: $oid}) { pullRequest { number } } }' \
+         -f id="$node_id" -f oid="$head_sha" 2>&1); then
+      echo "  auto-merge on, pinned to $head_sha: GitHub merges when [$required] pass"
+      exit 0
+    fi
+    echo "  GraphQL refused ($(clean "$out")); trying the session endpoint"
+    if out=$(gh api -X PUT "repos/$OWNER/$repo/pulls/$num/ccr/auto_merge" -f merge_method=squash 2>&1); then
+      echo "  auto-merge on (NOT pinned): GitHub merges when [$required] pass. After the merge, check that the merged head is $head_sha"
+      exit 0
+    fi
+    die "GitHub refused to turn on auto-merge: $(clean "$out")"
+    ;;
+  dirty) die "merge conflict with $base_ref: resolve it first" ;;
+  *)     die "unexpected GitHub state '$mstate'; ask Håkan" ;;
+esac

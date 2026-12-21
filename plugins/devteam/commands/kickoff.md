@@ -32,7 +32,7 @@ Open with:
 
 - One question at a time, earned by what was just said
 - Reflect back before asking: "So what I'm hearing is..." — then one question
-- Stay in problem space — no solutions, no libraries, no tech until Phase 4
+- Stay in problem space — no solutions, no libraries, no tech until Phase 3 (technical discovery)
 - If a solution idea surfaces, park it: "Good — let's hold that. First I want to understand why this matters."
 - End when the same themes keep coming back and Håkan starts nodding instead of exploring
 

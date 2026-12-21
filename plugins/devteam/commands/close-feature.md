@@ -1,6 +1,6 @@
 # /close-feature — Close a Feature
 
-Run after `/review` passes. Updates the project's living docs to reflect what shipped. Archives the feature artifacts.
+Run after `/review` passes. Updates the project's living docs to reflect what shipped. Confirms the feature artifacts are complete; they stay in place as project history.
 
 **Feature:** $ARGUMENTS
 
@@ -55,4 +55,4 @@ Output:
 
 > **[Feature name] closed** ([date]).
 > Living docs updated: [list what changed — PRD / ARCHITECTURE / flows / ADR].
-> `features/[name]/` archived. Ready for the next feature.
+> `features/[name]/` is complete and stays as history. Ready for the next feature.

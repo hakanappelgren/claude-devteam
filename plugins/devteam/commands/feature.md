@@ -25,14 +25,14 @@ Phase 4:  Tech design     → lead: architecture + layers + plan.md
                             large only: Håkan approves the plan     ← GATE (large only)
 Phase 5:  Build           → builder agent: TDD → implement → green
 Phase 6:  Review          → reviewer agent, fresh context            ← GATE
-Phase 7:  Close           → doc-keeper: living docs, archive → lead ships (ship-when-done)
+Phase 7:  Close           → doc-keeper: living docs → lead ships (ship-when-done)
 ```
 
 **Håkan's gates (v1.7.0, his decision 2026-11-22):** he takes part in Phase 1 (bouncing the idea — keep this, it is the part he values most) and approves the acceptance criteria. He picks a design only when the UI change is large (a new screen, a changed main flow or navigation) — then from 3–5 alternatives. He approves the plan only for large work (new domain area, integration, data model change). Everything else is the lead's job, held by the design system, the reviewer and CI.
 
 Each gate that applies is a real stop. Move forward only on explicit approval. Never merge before review passes.
 
-**Before Phase 1 and before the merge:** run the **branch-per-session** skill — branch from a fresh `origin/main`, and sync with it again before merging. Håkan runs parallel sessions; this is what keeps them from forking. After review passes, the lead ships it (skill `ship-when-done`): merge, verify production, clean up, report. Håkan is asked only for the skill's exceptions.
+**Before Phase 1 and before the merge:** run the **branch-per-session** skill — branch from a fresh `origin/main`, and sync with it again before merging. Håkan runs parallel sessions; this is what keeps them from forking. After review passes, the lead ships it (skill `ship-when-done`): GitHub auto-merge, verify production, clean up, report. Håkan is asked only for the skill's exceptions.
 
 The lead runs Phases 1, 2, 2b (dispatch), and 4 itself — understanding and architecture are never delegated. Phases 3, 5, 6, 7 are dispatched; the artifacts written in earlier phases are the dispatch payload.
 
@@ -152,6 +152,6 @@ No merging over blockers. Ever.
 
 ### Phase 7 — Close
 
-Dispatch the **doc-keeper agent** to run `/close-feature [name]`: PRD current state, ARCHITECTURE if changed, archive feature artifacts.
+Dispatch the **doc-keeper agent** to run `/close-feature [name]`: PRD current state, ARCHITECTURE if changed, feature artifacts confirmed complete.
 
 Done.

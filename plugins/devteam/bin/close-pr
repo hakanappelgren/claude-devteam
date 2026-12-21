@@ -14,6 +14,7 @@ TRUSTED_AUTHORS="hakanappelgren dependabot[bot] renovate[bot]"
 RECENT_HOURS=72   # for human/session authors; bot PRs are never a session's live work
 
 die() { echo "close-pr: $*" >&2; exit 2; }
+lower() { printf '%s' "$1" | tr '[:upper:]' '[:lower:]'; }
 
 [ $# -eq 2 ] || [ $# -eq 3 ] || die "usage: close-pr <repo> <number> [--check]"
 repo=$1
@@ -33,7 +34,7 @@ clean() { printf '%s' "$1" | tr -d '[:cntrl:]' | cut -c1-100; }
 title=$(clean "$title")
 ref=$(clean "$ref")
 
-[ "${base,,}" = "${OWNER,,}/${repo,,}" ] || die "PR does not belong to $OWNER/$repo"
+[ "$(lower "$base")" = "$(lower "$OWNER/$repo")" ] || die "PR does not belong to $OWNER/$repo"
 
 [[ $age_h =~ ^[0-9]+$ ]] || die "could not read PR activity time"
 trusted=no

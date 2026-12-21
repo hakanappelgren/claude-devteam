@@ -1,6 +1,7 @@
 ---
 name: security-patch-autoship
-description: Use when a high/critical security advisory in a production dependency has a patch-level fix (npm audit gate red, Dependabot/GitHub security alert, advisory in CI logs). Lets the lead merge and ship the fix to main WITHOUT asking Håkan, but only when every condition below holds and is evidenced; otherwise it is a normal PR that waits for his word.
+description: Use when a high/critical security advisory in a production dependency has a patch-level fix (npm audit gate red, Dependabot/GitHub security alert, advisory in CI logs). Lets the lead ship the fix (via GitHub auto-merge) to main WITHOUT asking Håkan, but only when every condition below holds and is evidenced; otherwise it is a normal PR that waits for his word.
+allowed-tools: Bash(auto-merge *)
 ---
 
 # Security patch autoship
@@ -41,14 +42,24 @@ three fails, ask.
    smoke check passes: the main page loads, data renders, and there are no new console errors
    compared with production. With no preview deploy, run the production build locally
    (`npm run start`) and smoke that instead.
-8. **Rollback is ready.** You know the exact undo (`git revert` of the merge commit + push, or
-   the host's instant rollback) and can run it yourself.
+8. **Rollback is ready.** You know the exact undo (the host's instant rollback, and a revert PR
+   handed to `auto-merge`) and can run it yourself.
 
 ## Procedure
 
 1. Prove conditions 1–8 and write the evidence into the PR body: advisories, `old → new` table,
    commands and results, preview smoke.
-2. Mark the PR ready and **squash-merge**. Never push to the default branch directly.
+2. Mark the PR ready, then hand the merge to GitHub.
+   **The lead never merges on its own judgment.** It runs `auto-merge <repo> <number>` (plugin
+   `bin/`, granted by this skill) and notes the head SHA it prints. The script acts only when the
+   default branch has required checks: when GitHub already reports the PR clean, it squash-merges
+   pinned to that head (GitHub refuses if the rule is not met or the head moved); while checks are
+   still running, it turns on GitHub's auto-merge. If it refuses (no required checks, auto-merge
+   off, a fork, a draft, behind, a conflict), the PR waits for Håkan, with the refusal in the
+   report. Never `gh pr merge`, the merge API or a push to the default branch.
+   **Do not push to the branch after auto-merge is on:** GitHub keeps auto-merge on for a later
+   push, and in cloud sessions it is not pinned to a head. If a push is needed, turn it off first
+   (or ask Håkan to), then run `auto-merge` again.
 3. **After merge:**
    - wait for the production deploy to be Ready
    - run the same smoke check against production

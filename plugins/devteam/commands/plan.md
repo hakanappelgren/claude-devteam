@@ -1,6 +1,6 @@
 # /plan — Tech Design
 
-Turns approved acceptance criteria and approved visual design into a buildable tech plan. This is Phase 4 of `/feature` — run after `/design` is approved.
+Turns confirmed acceptance criteria and the visual design into a buildable tech plan. This is Phase 4 of `/feature`, run after `/design`.
 
 ---
 
@@ -8,12 +8,12 @@ Turns approved acceptance criteria and approved visual design into a buildable t
 
 Check that both exist:
 
-- `features/[name]/acceptance-criteria.md` — confirmed by Håkan ✓
-- `docs/design/[name].html` — approved by Håkan ✓
+- `features/[name]/acceptance-criteria.md`, confirmed by Håkan
+- `docs/design/[name].html` (UI work only). In normal mode the lead has checked it against the criteria and the design system; after a large UI change, Håkan has picked one of the alternatives.
 
-If visual design hasn't been approved yet:
+If the design is missing, or Håkan has not yet picked after a large UI change:
 
-> "Design needs approval before we plan the tech. Run `/design [feature]`, get Håkan's sign-off, then come back here."
+> "The design isn't settled yet. Run `/design [feature]` first, then come back here."
 
 ---
 
