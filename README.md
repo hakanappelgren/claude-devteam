@@ -69,16 +69,26 @@ auto-merge, and GitHub merges once the required checks pass. Each repo needs, on
    bypass for admins: the session acts as Håkan. On a private repo this
    needs a paid GitHub plan; without it `auto-merge` refuses and the PR waits for Håkan.
 3. **Settings → General → Allow auto-merge** on (and "Automatically delete head branches").
-4. **Deny rules** in `.claude/settings.json`, so the rule above cannot be bypassed from a session:
+   Håkan sets steps 2 and 3 himself in GitHub: a cloud session's GitHub proxy refuses writes to
+   rulesets and repo settings, and a local session should not hold that right anyway.
+4. **Deny rules** in `.claude/settings.json`, so the rule above cannot be bypassed from a session.
+   The `git *push` forms also catch `git -c x=y push` and `git -C dir push`; `main` is matched
+   exactly so a branch such as `maintenance-fix` still pushes:
 
 ```json
 "permissions": {
-  "deny": ["Bash(gh pr merge *)", "Bash(gh api *merge*)", "Bash(git push * main*)",
-           "Bash(git push --force*)", "Bash(git * --hard*)", "Bash(git clean *)",
-           "Read(.env)", "Read(.env.local)", "Read(.env.*.local)",
-           "Bash(git push *:main*)"]
+  "deny": ["Bash(gh pr merge *)", "Bash(gh api *pulls/*/merge*)", "Bash(gh api *auto_merge*)",
+           "Bash(gh api graphql*mergePullRequest*)", "Bash(gh api graphql*enablePullRequestAutoMerge*)",
+           "Bash(git *push * main)", "Bash(git *push * main *)", "Bash(git *push *:main*)",
+           "Bash(git *push *refs/heads/main*)", "Bash(git *push *+*)", "Bash(git *push *--force*)",
+           "Bash(git *push -f*)", "Bash(git *push * -f*)", "Bash(git * --hard*)", "Bash(git clean *)",
+           "Read(.env)", "Read(.env.local)", "Read(.env.*.local)", "Bash(* .env)", "Bash(* .env.local*)"]
 }
 ```
+
+These match the command text only, not what a script does inside. A side effect: a `git commit -m`
+whose message says "push" together with `+`, `--force`, ` -f` or a final ` main` is denied too;
+use `git commit -F <file>` for such a message. The ruleset, not these rules, is what enforces the merge.
 
 Check with `auto-merge <repo> <number> --check`: it prints the required checks GitHub will wait
 for and whether the rule binds the session (it acts as Håkan; an admin bypass makes the script refuse).

@@ -16,7 +16,7 @@ _Last updated: 2026-12-21_
 - [ ] Decide on the local agents/commands left in an older project (`.claude/agents`, kickoff-quick/full) and another (`.claude/commands`)
 
 ## NEXT — Queued
-- Roll out the auto-merge repo setup (README) to each active repo: CI job name, branch rule, Allow auto-merge, deny rules. Private repos: decide on a paid GitHub plan, otherwise PRs wait for Håkan.
+- Roll out the auto-merge repo setup (README) to the remaining active repos (training-coach, research-pod, change engine, li-whisperer, transcriber): CI job name, branch rule and Allow auto-merge (Håkan, in GitHub), deny rules (session). workout-app done 2026-12-21; GitHub Pro covers private repos.
 - Prove `verify-on-stop` fires on SubagentStop for the builder in a real `/feature` run (main-session Stop proven 2026-12-21).
 - Decide TEAM.md rule 1 ("the lead never writes code on medium/large work"): prompt-audit F8 suggests saying when delegating pays off instead.
 
@@ -47,6 +47,7 @@ _Last updated: 2026-12-21_
 | GitHub decides merges (auto-merge), verify-on-stop hook, prompt-audit fixes | 2026-12-21 |
 
 ## Changelog
+- 2026-12-21: v1.11.1 — first real auto-merge (workout-app #91: GitHub merged on green, tree identical to the reviewed head). `auto-merge` now prints check names that contain commas in full. README: Håkan sets rulesets and Allow auto-merge himself (the cloud proxy refuses those writes); deny-rule example updated to the reviewed workout-app list, with its text-only limits.
 - 2026-12-21: v1.11.0 — after "Rethinking Claude Code best practices" (claude.dev, 2026-12) and `/doctor prompt-audit`. GitHub decides merges: `bin/auto-merge` + `ship-when-done`/`security-patch-autoship` hand the merge to GitHub auto-merge and refuse without required checks; the lead never merges directly. `verify-on-stop` Stop/SubagentStop hook (main session and builder). Audit fixes: design gate and reviewer verdict consistent across files, stale references, superpowers skills rewritten in a plain register.
 - 2026-12-21: Made shareable — MIT licence (Håkan Appelgren), full third-party MIT notice, process review removed from `docs/`, private project names replaced, history rewritten without them.
 - 2026-12-02: v1.10.0 — TEAM.md rule 10: reports to Håkan are short and decisions-first (numbered decisions with background, options, consequences and recommendation; then done / result / choices made); a status is one line.
