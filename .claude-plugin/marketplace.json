@@ -1,7 +1,7 @@
 {
   "name": "hakan-devteam",
   "owner": { "name": "Håkan Appelgren" },
-  "description": "Håkan's private Claude Code plugins.",
+  "description": "Håkan Appelgren's Claude Code plugins.",
   "plugins": [
     {
       "name": "devteam",

@@ -5,7 +5,7 @@ description: Settle every open decision in a feature, plan or idea by questionin
 
 # Grilling — settle the decisions before building
 
-Adapted from Matt Pocock's `grilling` skill (MIT, github.com/mattpocock/skills).
+Adapted from Matt Pocock's `grilling` skill (MIT, © 2026 Matt Pocock, github.com/mattpocock/skills).
 
 Håkan is a product person, not a developer, and does his best thinking by reacting to a concrete
 proposal rather than generating answers from scratch. So every question comes with your
