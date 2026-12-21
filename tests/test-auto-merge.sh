@@ -21,6 +21,9 @@ case "$args" in
   *"-X PUT"*"/merge"*)          [ "${MERGE:-ok}" = ok ] && { echo "mergedsha"; exit 0; }; echo '{"message":"Required status check is expected"}'; exit 1 ;;
   *"/pulls/"*)                  printf '%s\t%s\thakanappelgren/app\tmain\tmain\t%s\t%s\tNODE\t%s\tA title\n' \
                                   "${STATE:-open}" "${DRAFT:-false}" "${HEADREPO:-hakanappelgren/app}" "$HEAD_SHA" "${MSTATE:-clean}"; exit 0 ;;
+  *"/enforce_admins"*)          [ "${EA:-true}" = fail ] && { echo '{"message":"Forbidden"}'; exit 1; }; echo "${EA:-true}"; exit 0 ;;
+  *"/rulesets/"*)               [ "${CB:-never}" = fail ] && { echo '{"message":"Forbidden"}'; exit 1; }; echo "${CB:-never}"; exit 0 ;;
+  *"/rules/branches/"*"ruleset_id"*) printf '%b' "${RULESET_IDS:-}"; exit 0 ;;
   *"/rules/branches/"*)         [ "${RULES_FAIL:-no}" = yes ] && { echo '{"message":"Forbidden"}'; exit 1; }
                                 printf '%b' "${RULES:-}"; exit 0 ;;
   *"/branches/"*)               [ "${PROT_FAIL:-no}" = yes ] && { echo '{"message":"Forbidden"}'; exit 1; }
@@ -62,6 +65,14 @@ called "  ...used the ccr endpoint" "ccr/auto_merge"
 expect "both refused: exit 2" 2 MSTATE=blocked GQL=no CCR=no
 expect "checks pending, auto-merge off in repo: refused" 2 MSTATE=blocked ALLOW=false
 
+expect "admins can bypass classic protection: refused" 2 EA=false
+not_called "  ...and nothing was merged or enabled" "pulls/7/merge\|graphql\|ccr"
+expect "enforce_admins unreadable: refused" 2 EA=fail
+expect "caller can bypass a ruleset: refused" 2 PROT='' RULES='ci\n' RULESET_IDS='42\n' CB=always
+not_called "  ...and nothing was merged or enabled" "pulls/7/merge\|graphql\|ccr"
+expect "ruleset bypass unreadable: refused" 2 PROT='' RULES='ci\n' RULESET_IDS='42\n' CB=fail
+expect "ruleset binds the caller: merged" 0 PROT='' RULES='ci\n' RULESET_IDS='42\n' CB=never
+expect "non-required check red (unstable): refused" 2 MSTATE=unstable
 expect "draft: refused" 2 DRAFT=true
 expect "closed: refused" 2 STATE=closed
 expect "fork head: refused" 2 HEADREPO=someone/app

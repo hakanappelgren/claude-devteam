@@ -15,7 +15,8 @@ not in the prompt:
 - **Verify on stop:** a session or subagent cannot finish while the project's check is red. It runs
   `scripts/check.sh`, or else `npm run verify`, only when the code changed since the last green
   run, and lets go after 3 failures on the same code state so the failure is reported, not looped.
-  Subagents: only the builder is held to it; the reviewer and test-writer report a red verify.
+  Subagents: only the builder is held to it (identified by `agent_type` in the hook input, which
+  older Claude Code versions do not send: there the builder is not held); the reviewer and test-writer report a red verify.
   A verify that is red for reasons outside the code (dependencies not installed in a fresh
   container) also blocks, up to 3 times. Turn it off with `DEVTEAM_VERIFY_ON_STOP=0`. It runs
   outside any sandbox, like any hook.
@@ -79,7 +80,8 @@ auto-merge, and GitHub merges once the required checks pass. Each repo needs, on
 }
 ```
 
-Check with `auto-merge <repo> <number> --check`: it prints the required checks GitHub will wait for.
+Check with `auto-merge <repo> <number> --check`: it prints the required checks GitHub will wait
+for and whether the rule binds the session (it acts as Håkan; an admin bypass makes the script refuse).
 
 ## Changing the team
 
