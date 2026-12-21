@@ -32,7 +32,7 @@ Phase 7:  Close           → doc-keeper: living docs → lead ships (ship-when-
 
 Each gate that applies is a real stop. Move forward only on explicit approval. Never merge before review passes.
 
-**Before Phase 1 and before the merge:** run the **branch-per-session** skill — branch from a fresh `origin/main`, and sync with it again before merging. Håkan runs parallel sessions; this is what keeps them from forking. After review passes, the lead ships it (skill `ship-when-done`): merge, verify production, clean up, report. Håkan is asked only for the skill's exceptions.
+**Before Phase 1 and before the merge:** run the **branch-per-session** skill — branch from a fresh `origin/main`, and sync with it again before merging. Håkan runs parallel sessions; this is what keeps them from forking. After review passes, the lead ships it (skill `ship-when-done`): GitHub auto-merge, verify production, clean up, report. Håkan is asked only for the skill's exceptions.
 
 The lead runs Phases 1, 2, 2b (dispatch), and 4 itself — understanding and architecture are never delegated. Phases 3, 5, 6, 7 are dispatched; the artifacts written in earlier phases are the dispatch payload.
 

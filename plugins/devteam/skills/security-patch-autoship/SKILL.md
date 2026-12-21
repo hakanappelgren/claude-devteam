@@ -1,6 +1,7 @@
 ---
 name: security-patch-autoship
-description: Use when a high/critical security advisory in a production dependency has a patch-level fix (npm audit gate red, Dependabot/GitHub security alert, advisory in CI logs). Lets the lead merge and ship the fix to main WITHOUT asking Håkan, but only when every condition below holds and is evidenced; otherwise it is a normal PR that waits for his word.
+description: Use when a high/critical security advisory in a production dependency has a patch-level fix (npm audit gate red, Dependabot/GitHub security alert, advisory in CI logs). Lets the lead ship the fix (via GitHub auto-merge) to main WITHOUT asking Håkan, but only when every condition below holds and is evidenced; otherwise it is a normal PR that waits for his word.
+allowed-tools: Bash(auto-merge *)
 ---
 
 # Security patch autoship
@@ -48,7 +49,13 @@ three fails, ask.
 
 1. Prove conditions 1–8 and write the evidence into the PR body: advisories, `old → new` table,
    commands and results, preview smoke.
-2. Mark the PR ready and **squash-merge**. Never push to the default branch directly.
+2. Mark the PR ready, then hand the merge to GitHub.
+   **The lead never merges itself.** It runs `auto-merge <repo> <number>` (plugin `bin/`, granted
+   by this skill), which turns on GitHub's auto-merge, squash, pinned to the current head. GitHub
+   then merges only when the branch rule's required checks pass. If the script refuses (no
+   required checks on the default branch, auto-merge off in the repo, a fork, a draft), the PR
+   waits for Håkan, with the refusal in the report. Never `gh pr merge`, the merge API or a push
+   to the default branch.
 3. **After merge:**
    - wait for the production deploy to be Ready
    - run the same smoke check against production

@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# auto-merge — hand the merge of a pull request to GitHub (never merge directly).
+#
+#   auto-merge <repo> <number> --check   print the PR's facts and whether GitHub can gate it
+#   auto-merge <repo> <number>           turn on auto-merge (squash, pinned to the current head)
+#
+# GitHub then merges only when the base branch's required status checks pass and the branch
+# is mergeable. The script refuses when the base branch has no required checks: auto-merge
+# would then merge at once, which is the lead deciding again, not the machine.
+#
+# Every argument is validated and the gh calls are fixed: no argument can change the HTTP
+# method, the endpoint or the fields sent. Exit 2 = refused (the reason is on stderr).
+set -euo pipefail
+
+OWNER="hakanappelgren"
+
+die() { echo "auto-merge: $*" >&2; exit 2; }
+
+[ $# -eq 2 ] || [ $# -eq 3 ] || die "usage: auto-merge <repo> <number> [--check]"
+repo=$1
+num=$2
+mode=${3:-enable}
+[ "$mode" = enable ] || [ "$mode" = --check ] || die "third argument may only be --check"
+[[ $repo =~ ^[A-Za-z0-9._-]+$ ]] || die "invalid repo name"
+[ "$repo" != . ] && [ "$repo" != .. ] || die "invalid repo name"
+[[ $num =~ ^[1-9][0-9]{0,6}$ ]] || die "invalid PR number"
+
+info=$(gh api "repos/$OWNER/$repo/pulls/$num" \
+  -q '[.state, (.draft | tostring), .base.repo.full_name, .base.ref, .base.repo.default_branch, .head.repo.full_name, .head.sha, .node_id, .title] | @tsv')
+IFS=$'\t' read -r state draft base base_ref default_branch head_repo head_sha node_id title <<<"$info"
+
+clean() { printf '%s' "$1" | tr -d '[:cntrl:]' | cut -c1-100; }
+title=$(clean "$title")
+
+[ "${base,,}" = "${OWNER,,}/${repo,,}" ] || die "PR does not belong to $OWNER/$repo"
+[[ $head_sha =~ ^[0-9a-f]{40}$ ]] || die "could not read the PR head"
+
+# Required status checks on the base branch: classic branch protection or a ruleset.
+required=$(
+  {
+    gh api "repos/$OWNER/$repo/branches/$base_ref" \
+      -q '(.protection.required_status_checks.checks // [] | map(.context)) + (.protection.required_status_checks.contexts // []) | .[]' 2>/dev/null || true
+    gh api "repos/$OWNER/$repo/rules/branches/$base_ref" \
+      -q '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context' 2>/dev/null || true
+  } | tr -d '[:cntrl:]' | sort -u | paste -sd, -
+)
+allow=$(gh api "repos/$OWNER/$repo" -q '.allow_auto_merge | tostring' 2>/dev/null || echo unknown)
+
+echo "#$num [$state$([ "$draft" = true ] && echo ", draft")] $title"
+echo "  base: $base_ref (default: $default_branch) | head: ${head_sha:0:7}"
+echo "  required checks on $base_ref: ${required:-none} | auto-merge allowed in repo: $allow"
+
+[ "$mode" = --check ] && exit 0
+
+[ "$state" = open ] || die "PR is $state"
+[ "$draft" = false ] || die "draft PR; mark it ready first"
+[ "$base_ref" = "$default_branch" ] || die "base is $base_ref, not the default branch"
+[ "${head_repo,,}" = "${OWNER,,}/${repo,,}" ] || die "head is in another repository (fork); ask Håkan"
+[ -n "$required" ] || die "no required status checks on $base_ref: GitHub would merge at once. Set up the branch rule (README: Repo setup for auto-merge) or ask Håkan to merge"
+[ "$allow" = true ] || die "auto-merge is off in the repo settings (Settings → General → Allow auto-merge)"
+
+# GraphQL where it is allowed (local sessions), the session proxy's endpoint in cloud sessions.
+if gh api graphql -f query='mutation($id: ID!, $oid: GitObjectID!) { enablePullRequestAutoMerge(input: {pullRequestId: $id, mergeMethod: SQUASH, expectedHeadOid: $oid}) { pullRequest { number } } }' \
+     -f id="$node_id" -f oid="$head_sha" >/dev/null 2>&1; then
+  echo "  auto-merge on: GitHub squash-merges ${head_sha:0:7} when [$required] pass"
+elif gh api -X PUT "repos/$OWNER/$repo/pulls/$num/ccr/auto_merge" -f merge_method=squash >/dev/null 2>&1; then
+  echo "  auto-merge on: GitHub squash-merges when [$required] pass (head not pinned: re-run after any push)"
+else
+  die "GitHub refused to turn on auto-merge; check the PR's merge box, or ask Håkan"
+fi

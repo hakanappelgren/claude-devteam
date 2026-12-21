@@ -1,6 +1,7 @@
 ---
 name: ship-when-done
-description: Use when a feature, fix or change is finished (review passed, CI green) and the next step would be merging. Håkan's involvement ends at the start of the process; once every condition below is proven, the lead merges, verifies production, cleans up and reports, without asking. Lists the exceptions that still need his word.
+description: Use when a feature, fix or change is finished (review passed, CI green) and the next step would be merging. Håkan's involvement ends at the start of the process; once every condition below is proven, the lead hands the merge to GitHub (auto-merge), verifies production, cleans up and reports, without asking. Lists the exceptions that still need his word.
+allowed-tools: Bash(auto-merge *)
 ---
 
 # Ship when done
@@ -13,6 +14,12 @@ description: Use when a feature, fix or change is finished (review passed, CI gr
 The process gates after that (build, review, CI) exist to catch mistakes, and none of them needs his judgment. Asking "shall I merge?" when every gate is green adds a wait without adding information, and he is not a git expert, so his "yes" is not an extra check. Merges to the default branch are reversible (`git revert` of the squash commit, plus the host's instant rollback). So the lead finishes the job: merge, verify, clean up, report.
 
 **The principle:** Håkan decides **what** gets built. The process decides **when it is done**. He is asked again only when a change is hard to undo or goes beyond what he approved.
+
+**Who decides that it is done (v1.11.0).** The lead proves the conditions below, but it does not
+press the button: GitHub's auto-merge does, once the branch rule's required checks pass. A rule
+that only lives in this text is still up to the model; a required check is not. (Background:
+"Rethinking Claude Code best practices", claude.dev, 2026-12: merges are decided by branch rules,
+and the agent that wrote the code should not approve its own work.)
 
 ## Conditions — ALL must be true (evidence you ran yourself)
 
@@ -52,10 +59,16 @@ The process gates after that (build, review, CI) exist to catch mistakes, and no
 ## Procedure
 
 0. **Sync first** (skill `branch-per-session`, step 3): if `origin/main` moved, merge it in, resolve the living-docs conflicts as that skill says, re-run verify + build, wait for green CI.
-1. Put the evidence for 1–7 in the PR body. Mark the PR ready and **squash-merge** with an expected head SHA. Never push to the default branch directly.
-2. **When several PRs are queued:** merge one, merge the default branch into the next, resolve
-   conflicts, re-run its checks, wait for green CI, then merge it.
-3. **After each merge:**
+1. Put the evidence for 1–7 in the PR body. Mark the PR ready, then hand the merge to GitHub.
+   **The lead never merges itself.** It runs `auto-merge <repo> <number>` (plugin `bin/`, granted
+   by this skill), which turns on GitHub's auto-merge, squash, pinned to the current head. GitHub
+   then merges only when the branch rule's required checks pass. If the script refuses (no
+   required checks on the default branch, auto-merge off in the repo, a fork, a draft), the PR
+   waits for Håkan, with the refusal in the report. Never `gh pr merge`, the merge API or a push
+   to the default branch.
+2. **When several PRs are queued:** let one merge, merge the default branch into the next, resolve
+   conflicts, re-run its checks, then run `auto-merge` on it (after a push it must be run again).
+3. **After each merge** (the PR subscription reports it; if nothing arrives, check the PR):
    - wait for the production deploy to be Ready
    - smoke-check production
    - if it is broken: revert at once (no asking), confirm the rollback deployed, then report

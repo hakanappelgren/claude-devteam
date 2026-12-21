@@ -1,5 +1,5 @@
 {
-  "description": "Blocks `gh pr create` when code changed but the living docs (ROADMAP/HANDOFF) did not.",
+  "description": "devteam: blocks `gh pr create` when code changed but the living docs (ROADMAP/HANDOFF) did not; keeps a session or subagent from finishing while the project's verify is red.",
   "hooks": {
     "PreToolUse": [
       {
@@ -8,6 +8,28 @@
           {
             "type": "command",
             "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/check-living-docs.sh\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/verify-on-stop.sh\"",
+            "timeout": 600
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/verify-on-stop.sh\"",
+            "timeout": 600
           }
         ]
       }

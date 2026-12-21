@@ -7,9 +7,20 @@ Before this, the agents and commands were copied into each project and the copie
 
 `plugins/devteam/` — six specialist agents (researcher, designer, builder, test-writer, reviewer,
 doc-keeper), the slash commands that run the gated feature process, and the process skills they
-call. `TEAM.md` holds the rules of engagement. `hooks/` holds a PR check: `gh pr create` is
-blocked when code changed but `docs/ROADMAP.md` / `docs/HANDOFF.md` did not (docs-only branches and
-repos without a ROADMAP pass). Its tests: `bash tests/test-check-living-docs.sh`.
+call. `TEAM.md` holds the rules of engagement. `hooks/` holds two checks that live in the machine,
+not in the prompt:
+
+- **Living docs:** `gh pr create` is blocked when code changed but `docs/ROADMAP.md` /
+  `docs/HANDOFF.md` did not (docs-only branches and repos without a ROADMAP pass).
+- **Verify on stop:** a session or subagent cannot finish while the project's check is red. It runs
+  `scripts/check.sh`, or else `npm run verify`, only when the code changed since the last green
+  run, and lets go after 3 failures on the same code state so the failure is reported, not looped.
+  Turn it off with `DEVTEAM_VERIFY_ON_STOP=0`. It runs outside any sandbox, like any hook.
+
+Tests: `bash tests/test-check-living-docs.sh` and `bash tests/test-verify-on-stop.sh`.
+
+`bin/` holds two validating scripts the skills grant instead of raw `gh api`: `close-pr` and
+`auto-merge` (see below).
 
 ## Always on — three layers (2026-11-22)
 
@@ -39,6 +50,29 @@ Add to the project's `.claude/settings.json` (the `new-project` and `sync-projec
 
 Commands are namespaced by the plugin: type `/devteam:feature`, `/devteam:handoff` and so on
 (the command menu autocompletes from `/feature`).
+
+## Repo setup for auto-merge
+
+The lead never merges itself: `ship-when-done` runs `auto-merge`, which turns on GitHub's
+auto-merge, and GitHub merges once the required checks pass. Each repo needs, once:
+
+1. **A CI job with a stable name** that runs the project's verify and build on every PR (not behind
+   a condition: a skipped job counts as passed).
+2. **A branch rule on the default branch** (Settings → Rules → Rulesets, or Branches) that requires
+   a PR and that job by name, with the branch up to date before merging. On a private repo this
+   needs a paid GitHub plan; without it `auto-merge` refuses and the PR waits for Håkan.
+3. **Settings → General → Allow auto-merge** on (and "Automatically delete head branches").
+4. **Deny rules** in `.claude/settings.json`, so the rule above cannot be bypassed from a session:
+
+```json
+"permissions": {
+  "deny": ["Bash(gh pr merge *)", "Bash(gh api *merge*)", "Bash(git push * main*)",
+           "Bash(git push --force*)", "Bash(git * --hard*)", "Bash(git clean *)",
+           "Read(.env)", "Read(.env.*)"]
+}
+```
+
+Check with `auto-merge <repo> <number> --check`: it prints the required checks GitHub will wait for.
 
 ## Changing the team
 
