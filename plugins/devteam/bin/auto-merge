@@ -52,7 +52,7 @@ prot=$(gh api "repos/$OWNER/$repo/branches/$base_ref" \
 rules=$(gh api "repos/$OWNER/$repo/rules/branches/$base_ref" \
   -q '.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context' 2>/dev/null) \
   || die "could not read the rulesets of $base_ref; ask Håkan"
-required=$(printf '%s\n%s\n' "$prot" "$rules" | grep -E '^[A-Za-z0-9 ._:/()-]{1,100}$' | sort -u | paste -sd, -)
+required=$(printf '%s\n%s\n' "$prot" "$rules" | grep -E '^[A-Za-z0-9 ._:/(),-]{1,100}$' | sort -u | awk 'NR>1{printf "; "}{printf "%s", $0}')
 allow=$(gh api "repos/$OWNER/$repo" -q '.allow_auto_merge | tostring' 2>/dev/null) || allow=unknown
 
 # Can the caller bypass the rule? Classic: enforce_admins must be on. Rulesets: each one on the

@@ -56,6 +56,8 @@ expect "clean, checks required: merged by GitHub" 0
 called "  ...squash, pinned to the head SHA" "pulls/7/merge -f merge_method=squash -f sha=$HEAD"
 expect "check required via a ruleset only: merged" 0 PROT='' RULES='ci / verify\n'
 expect "GitHub refuses the merge: reported, exit 2" 2 MERGE=no
+expect "check name with commas is kept whole" 0 PROT='' RULES='Lint, typecheck, test (hard fail)\nBuild\n'
+if printf '%s' "$out" | grep -q 'required checks on main: Build; Lint, typecheck, test (hard fail) '; then echo "PASS  ...and printed in full"; else echo "FAIL  ...and printed in full: $out"; fails=$((fails+1)); fi
 
 expect "checks pending: auto-merge on, pinned via GraphQL" 0 MSTATE=blocked
 called "  ...GraphQL with the head pinned" "oid=$HEAD"
