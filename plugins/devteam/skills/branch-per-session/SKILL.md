@@ -7,7 +7,7 @@ description: Use at the start of every coding session and again just before merg
 
 **Why this exists.** Håkan starts a new session when he gets an idea instead of waiting for the
 current one to finish. That is fine and should stay possible. In 2026-11, without a rule for it,
-a side project got two Claude branches that drifted apart and no `main` at all: 50 commits
+one side project got two Claude branches that drifted apart and no `main` at all: 50 commits
 that never reached production. The fix is not fewer sessions. It is that every session starts
 from, and lands on, the same default branch.
 

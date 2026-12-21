@@ -19,7 +19,7 @@ so multi-repo cloud sessions and older projects ran without it. Now:
 1. **Cloud (claude.ai app, web/desktop/phone):** the Default environment's setup script installs
    devteam at user scope before Claude starts, in every fresh session, whichever repos are attached:
    `claude plugin marketplace add hakanappelgren/claude-devteam && claude plugin install devteam@hakan-devteam --scope user`.
-   Other environments (e.g. `another project`) need the same script added in Settings.
+   Other environments need the same script added in Settings.
 2. **Mac (VS Code, terminal, desktop app):** run that same pair of commands once in a terminal.
    User scope means every folder, not only repos that declare it.
 3. **Each repo:** `.claude/settings.json` declares the marketplace and enables the plugin, and
@@ -65,3 +65,8 @@ The verdict is a triage signal, not a judgement — read every HIGH/CRITICAL lin
 In the first scans (2026-09-27) all four DO_NOT_INSTALL flags were benign: a debugging example
 listing macOS keychains, and a plugin reading its own state file in `.claude/`. Copy only the
 files you need, and record the source and licence in `plugins/devteam/THIRD_PARTY_NOTICES.md`.
+
+## Licence
+
+MIT, © 2026 Håkan Appelgren: see `LICENSE`. The adapted third-party skills keep their own MIT
+notices in `plugins/devteam/THIRD_PARTY_NOTICES.md`.

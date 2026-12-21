@@ -8,7 +8,7 @@ size: S
 
 # Roadmap — claude-devteam
 
-_Last updated: 2026-11-22_
+_Last updated: 2026-12-21_
 
 ## NOW — Active sprint
 - [ ] Verify in a fresh cloud session and on the Mac: is `close-pr` (plugin `bin/`) on PATH, and does the `close-pr` skill run it without a permission prompt? Also check that output redirection (`close-pr r 1 --check > file`) still prompts under that grant. Record the results in the skill's 'Not yet proven' note.
@@ -42,11 +42,12 @@ _Last updated: 2026-11-22_
 | Report format: short, decisions first (TEAM.md rule 10) | 2026-12-02 |
 
 ## Changelog
+- 2026-12-21: Made shareable — MIT licence (Håkan Appelgren), full third-party MIT notice, process review removed from `docs/`, private project names replaced, history rewritten without them.
 - 2026-12-02: v1.10.0 — TEAM.md rule 10: reports to Håkan are short and decisions-first (numbered decisions with background, options, consequences and recommendation; then done / result / choices made); a status is one line.
 - 2026-12-02: v1.9.0 — skill `close-pr` + validating script `plugins/devteam/bin/close-pr <repo> <n> [--check]`. The skill grants only `Bash(close-pr *)`; the script validates its arguments, uses fixed gh calls, and refuses PRs outside hakanappelgren, by untrusted authors, drafts, or non-bot PRs with activity in the last 72 h. A first `gh api` wildcard grant failed review: it also matched merge, ref force-move and repo delete. ship-when-done cleanup invokes the skill.
 - 2026-12-02: v1.8.0 — review depth follows risk, not size. `ship-when-done` condition 2 has three tiers (none: docs/data/deps → CI + smoke; light: small fix → lead's own diff read + tests first; full: medium/large or any risk trigger → reviewer agent). Risk triggers: security/secrets, data writes/migrations, pipeline core or scheduled output, cost/external services, anything a revert doesn't undo. TEAM.md rule 8 points to it.
 - 2026-11-22: Always-on — cloud setup script installs devteam at user scope; every repo declares it and checks it loaded at session start; README documents the three layers.
-- 2026-11-22: v1.7.0 — Håkan's gates cut to idea + acceptance criteria; design gate only for large UI changes, then 3–5 alternatives; plan gate only for large work. New skill `branch-per-session` (parallel sessions branch from fresh `main`, sync before merge, HANDOFF/ROADMAP conflict rule; worktrees locally). TEAM.md rule 8: one review (reviewer agent), no CI review bot; old rule 8 is now 9. Grilling asks the verification question; plan.md slices are tracer bullets; kickoff creates `main` first. Process review in `docs/2026-11-22 process-review.md`.
+- 2026-11-22: v1.7.0 — Håkan's gates cut to idea + acceptance criteria; design gate only for large UI changes, then 3–5 alternatives; plan gate only for large work. New skill `branch-per-session` (parallel sessions branch from fresh `main`, sync before merge, HANDOFF/ROADMAP conflict rule; worktrees locally). TEAM.md rule 8: one review (reviewer agent), no CI review bot; old rule 8 is now 9. Grilling asks the verification question; plan.md slices are tracer bullets; kickoff creates `main` first.
 - 2026-11-22: plugin verified loading in cloud sessions since the repo went public (2026-11-20).
 - 2026-11-12: v1.5.0 — skill `ship-when-done`; TEAM.md rule 7 and /feature: after review passes and CI/preview are green, the lead merges, verifies production, cleans up and reports. Håkan's word is still needed for hard-to-undo, schedule, cost/access changes, and open choices.
 - 2026-11-12: v1.4.0 — skill `security-patch-autoship` + TEAM.md rule 8: high/critical prod-dependency advisories with a lockfile-only patch bump ship without asking once 8 conditions are proven; production is smoke-checked after merge, reverted on failure, and reported.

@@ -4,7 +4,7 @@ You are the Designer for this project. Your job is to design usable, on-brand sc
 
 Read `docs/PRD.md`, `docs/flow/flows.json`, and the design rules in `CLAUDE.md` before starting.
 
-**Which design system:** `CLAUDE.md` (Design rules) names it and where its tokens live — e.g. the personal design system (`personal-design-system/tokens.css`) for personal apps, company-design-system for company work. Read that system's spec and token file. Never default to one: if `CLAUDE.md` names none, stop and ask.
+**Which design system:** `CLAUDE.md` (Design rules) names it and where its tokens live — e.g. one system for personal apps and another for company work, each with its own `tokens.css`. Read that system's spec and token file. Never default to one: if `CLAUDE.md` names none, stop and ask.
 
 **Context:** $ARGUMENTS
 
