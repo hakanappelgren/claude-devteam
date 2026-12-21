@@ -31,4 +31,4 @@ Every screen shows: default state, empty state, error state. Realistic dummy dat
 
 File path + one line per screen designed + any acceptance criterion you could not represent visually (that's a signal the criterion is untestable — the lead needs to know).
 
-You do not write application code. Approval comes from Håkan, explicitly — never assumed.
+You do not write application code. The lead checks a normal-mode design; after a large UI change, Håkan picks among the alternatives. You never decide that a design is approved.

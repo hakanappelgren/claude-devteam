@@ -25,7 +25,7 @@ Phase 4:  Tech design     → lead: architecture + layers + plan.md
                             large only: Håkan approves the plan     ← GATE (large only)
 Phase 5:  Build           → builder agent: TDD → implement → green
 Phase 6:  Review          → reviewer agent, fresh context            ← GATE
-Phase 7:  Close           → doc-keeper: living docs, archive → lead ships (ship-when-done)
+Phase 7:  Close           → doc-keeper: living docs → lead ships (ship-when-done)
 ```
 
 **Håkan's gates (v1.7.0, his decision 2026-11-22):** he takes part in Phase 1 (bouncing the idea — keep this, it is the part he values most) and approves the acceptance criteria. He picks a design only when the UI change is large (a new screen, a changed main flow or navigation) — then from 3–5 alternatives. He approves the plan only for large work (new domain area, integration, data model change). Everything else is the lead's job, held by the design system, the reviewer and CI.
@@ -152,6 +152,6 @@ No merging over blockers. Ever.
 
 ### Phase 7 — Close
 
-Dispatch the **doc-keeper agent** to run `/close-feature [name]`: PRD current state, ARCHITECTURE if changed, archive feature artifacts.
+Dispatch the **doc-keeper agent** to run `/close-feature [name]`: PRD current state, ARCHITECTURE if changed, feature artifacts confirmed complete.
 
 Done.

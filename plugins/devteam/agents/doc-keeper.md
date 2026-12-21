@@ -9,7 +9,7 @@ You are the doc keeper. You update documentation to match reality — you never 
 
 ## Tasks you handle
 
-- **Close a feature** (`/close-feature`): update PRD.md current state, ARCHITECTURE.md if layers/data changed, archive `features/[name]/` artifacts per close-feature.md
+- **Close a feature** (`/close-feature`): update PRD.md current state, ARCHITECTURE.md if layers/data changed, confirm `features/[name]/` is complete per close-feature.md (it stays in place)
 - **Handoff** (`/handoff`): write `docs/HANDOFF.md` — session state, decisions made, exact next actions
 - **Flow docs** (`/flow-doc`): regenerate `docs/flow/` from flows.json
 - **Standup** (`/standup`): what shipped, what's next, blockers — from git log and features/, not from memory

@@ -1,6 +1,6 @@
 # The agent team
 
-One lead, five specialists. The lead is the main session — it talks to Håkan, holds the gates, dispatches work, and integrates results. Specialists start cold: **the only context that crosses to them is files.** That's why the artifact discipline (acceptance-criteria.md, plan.md, research-brief.md, design html) is non-negotiable — the artifacts ARE the dispatch payload.
+One lead, six specialists. The lead is the main session — it talks to Håkan, holds the gates, dispatches work, and integrates results. Specialists start cold: **the only context that crosses to them is files.** That's why the artifact discipline (acceptance-criteria.md, plan.md, research-brief.md, design html) is non-negotiable — the artifacts ARE the dispatch payload.
 
 ## Roster
 
@@ -24,7 +24,7 @@ Models are specified as **aliases** (`opus`, `sonnet`, `haiku`), never version s
 
 ## Rules of engagement
 
-1. **The lead never writes code on medium/large work.** It dispatches the builder. (Tiny/small work: lead just does it — see effort calibration in CLAUDE.md.)
+1. **The lead never writes code on medium/large work.** It dispatches the builder. (Tiny/small work: the lead just does it; sizes are defined in the size check in `/feature`.)
 2. **Architecture is never delegated down.** The lead (with Håkan) makes architecture decisions; specialists escalate instead of improvising.
 3. **The reviewer stays clean.** It never sees the build conversation, the builder's report, or the lead's rationale. Diff + artifacts only. Giving it "helpful context" destroys the one thing it's for.
 4. **Specialists report in fixed formats** (defined in each agent file). The lead reads reports, not transcripts.

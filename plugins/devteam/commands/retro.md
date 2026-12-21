@@ -32,7 +32,7 @@ For each item from Step 2 that reveals a recurring pattern or rule, add it to th
 ```
 ## Lessons Learned
 
-- **[Date] [Short title]**: [What Claude should always/never do] because [reason].
+- **[Date] [Short title]**: [What to do, stated plainly] because [reason].
 ```
 
 Example:
@@ -41,7 +41,7 @@ Example:
 - **2026-05 Schema changes**: Always check if existing SQLite data needs migration before changing schema. Dropping and recreating loses user data.
 ```
 
-Only add lessons that are non-obvious and would prevent a future mistake. Don't add things already obvious from the code or covered by lint/types.
+Only add lessons that are non-obvious, would prevent a future mistake, and go beyond this one session (a one-off slip is not a rule). If a tool could enforce it (lint, type, hook, CI), propose that instead. Don't add things already obvious from the code or covered by lint/types.
 
 ## Step 4: Backlog grooming
 
