@@ -112,4 +112,15 @@ const slow=setTimeout(()=>say('The board is taking long to load. Reload the page
   db.doc('board/current').onSnapshot(s=>{clearTimeout(slow);if(s.exists){B=s.data();draw()}else say('No data yet. The first refresh fills the board.')},()=>{clearTimeout(slow);say('The board could not load its data. Reload the page to try again.')});
 })();
 }
+
+/* installed as a desktop app: give it its own icon */
+(async()=>{
+  const d=window.claude&&await claude.use('desktop');
+  if(!d?.app?.dock)return;
+  const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');
+  const box=(x,y,w,h,r,f)=>{g.fillStyle=f;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()};
+  box(0,0,256,256,56,'#1B3540');
+  box(44,56,48,144,12,'#F5F1D5');box(104,56,48,96,12,'#B5D6C6');box(164,56,48,56,12,'#FF9C73');
+  await d.app.dock.setIcon(c.toDataURL('image/png'));
+})().catch(console.error);
 </script></body></html>
