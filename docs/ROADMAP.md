@@ -8,7 +8,7 @@ size: S
 
 # Roadmap — claude-devteam
 
-_Last updated: 2026-12-21_
+_Last updated: 2026-12-22_
 
 ## NOW — Active sprint
 - [ ] Verify in a fresh cloud session and on the Mac: is `close-pr` (plugin `bin/`) on PATH, and does the `close-pr` skill run it without a permission prompt? Also check that output redirection (`close-pr r 1 --check > file`) still prompts under that grant. Record the results in the skill's 'Not yet proven' note.
@@ -45,8 +45,10 @@ _Last updated: 2026-12-21_
 | Report format: short, decisions first (TEAM.md rule 10) | 2026-12-02 |
 | Public and shareable: MIT licence, clean history | 2026-12-21 |
 | GitHub decides merges (auto-merge), verify-on-stop hook, prompt-audit fixes | 2026-12-21 |
+| Software board: one read-only board across repos (`tools/software-board`) | 2026-12-22 |
 
 ## Changelog
+- 2026-12-22: `tools/software-board` — generator and page for a private board artifact with one tab per repo, refreshed daily. Not part of the plugin, so no version bump.
 - 2026-12-21: v1.11.0 — after "Rethinking Claude Code best practices" (claude.dev, 2026-12) and `/doctor prompt-audit`. GitHub decides merges: `bin/auto-merge` + `ship-when-done`/`security-patch-autoship` hand the merge to GitHub auto-merge and refuse without required checks; the lead never merges directly. `verify-on-stop` Stop/SubagentStop hook (main session and builder). Audit fixes: design gate and reviewer verdict consistent across files, stale references, superpowers skills rewritten in a plain register.
 - 2026-12-21: Made shareable — MIT licence (Håkan Appelgren), full third-party MIT notice, process review removed from `docs/`, private project names replaced, history rewritten without them.
 - 2026-12-02: v1.10.0 — TEAM.md rule 10: reports to Håkan are short and decisions-first (numbered decisions with background, options, consequences and recommendation; then done / result / choices made); a status is one line.

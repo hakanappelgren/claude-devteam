@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Software board</title>
+<meta name="claude:search" content="A read-only kanban board for software projects, with one tab per project and an overview of all of them. Each board follows features from idea through next, building, pull request and testing to done. Dark blue header with tabs over cream columns of white cards. Also known as a feature tracker, roadmap board or Linear-style project board.">
+<style>
+:root{color-scheme:light dark;--bar:#1B3540;--barink:#F5F1D5;--barsub:#B5D6C6;
+--bg:light-dark(#FAF8EE,#12222A);--ink:light-dark(#1B3540,#EDEBDD);--grey:light-dark(#56656A,#A9B8BA);
+--lane:light-dark(#F1EEDF,#1A2E37);--you:light-dark(#FBEDE5,#3A2A25);--card:light-dark(#fff,#223A44);
+--line:light-dark(#E4E1D2,#31505B);--teal:light-dark(#007A72,#6FD0C4);--brick:light-dark(#B9481F,#FF9C73);
+--badge:light-dark(#FBE4DA,#5A3427);--ready:light-dark(#D5EAE1,#1F5148);--readyink:light-dark(#0B5B4E,#BFEBDD)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;margin:0;padding:0;min-width:0}
+body{font:14px/1.45 Roboto,'Helvetica Neue',Arial,sans-serif;background:var(--bg);color:var(--ink);overflow-x:clip}
+header{background:var(--bar);color:var(--barink);padding:20px 28px 0}
+h1{font-weight:300;font-size:23px}.sub{color:var(--barsub);font-size:13px;margin-top:2px}
+nav{display:flex;gap:2px;margin-top:14px;overflow-x:auto}
+nav button{flex:none;font:inherit;min-height:44px;border:0;background:none;color:var(--barsub);padding:0 14px;border-radius:8px 8px 0 0;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:500}
+nav .n{margin-left:6px;background:var(--badge);color:var(--brick);border-radius:9px;padding:0 6px;font-size:13px;font-weight:500}
+nav button:focus-visible{outline-offset:-3px}
+:focus-visible{outline:2px solid #00968C;outline-offset:2px}
+main{padding:22px 28px 60px;max-width:1720px;margin:auto}
+.note{background:var(--badge);color:var(--brick);border-radius:8px;padding:10px 14px;margin-bottom:16px}
+.head{display:flex;gap:8px 20px;align-items:baseline;flex-wrap:wrap;margin-bottom:16px}
+h2{font-weight:400;font-size:21px}.head span{color:var(--grey);font-size:13px}
+.board{display:grid;grid-template-columns:repeat(6,minmax(200px,1fr));gap:10px;overflow-x:auto;padding-bottom:8px;align-items:start}
+.lane{background:var(--lane);border-radius:10px;padding:10px}.lane.you{background:var(--you)}
+.lane h3{font-size:14px;font-weight:500;display:flex;justify-content:space-between}
+.lane h3 b{font-weight:400;color:var(--grey)}
+.lane p{font-size:13px;color:var(--grey);margin-bottom:9px;min-height:38px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;margin-bottom:7px;overflow-wrap:anywhere}
+.card a{color:inherit;text-decoration:none}.card a:hover{text-decoration:underline}
+summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary:hover{color:var(--teal)}
+.full{color:var(--grey);font-size:13px;margin-top:6px}
+.meta{display:flex;gap:2px 8px;flex-wrap:wrap;margin-top:6px;font-size:13px;color:var(--grey);align-items:center}
+.chip{background:var(--lane);border-radius:8px;padding:0 7px}.chip.ready{background:var(--ready);color:var(--readyink)}
+.old{color:var(--brick);font-weight:500}.none{color:var(--grey);font-size:13px;padding:4px 2px}
+.more{font:inherit;font-size:13px;min-height:36px;background:none;border:0;color:var(--teal);cursor:pointer;padding:0 2px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--line)}
+th,td{text-align:left;padding:8px 14px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:500;font-size:13px;color:var(--grey)}td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+td button{font:inherit;font-weight:500;min-height:32px;background:none;border:0;color:var(--teal);cursor:pointer;text-align:left}
+@media(max-width:700px){header{padding:16px 16px 0}main{padding:18px 16px 40px}.board{grid-template-columns:minmax(0,1fr)}.lane p{min-height:0}}
+</style></head><body>
+<header><h1>Software</h1><div class="sub" id="fresh">Loading…</div><nav role="tablist" aria-label="Projects"></nav></header>
+<main id="m"></main>
+<script>
+{
+// Read-only view of the document board/current in the artifact's database.
+// Data comes from board.py; GitHub and each repo's docs/ROADMAP.md are the truth.
+const LANES=[['idea','Idea','Later in the roadmap'],['next','Next','Defined, ready to start'],['now','Building','Now in the roadmap, or a branch without a PR'],['pr','In PR','Open pull requests, oldest first'],['test','Your test','Built, waiting for you to try it'],['done','Done','Shipped, last 30 days']];
+const OLD_DAYS=14,STALE_HOURS=30,LIMIT=6,$=i=>document.getElementById(i),nav=document.querySelector('nav');
+let B=null;
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a)x==='on'?e.onclick=a[x]:e.setAttribute(x,a[x]);e.append(...k.filter(x=>x!==''&&x!=null));return e};
+const midnight=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const age=s=>Math.max(0,Math.round((midnight(new Date())-midnight(new Date(s)))/864e5));
+const days=n=>n===0?'today':n===1?'1 day':n+' days',ago=n=>n===0?'today':days(n)+' ago';
+const remember=v=>{try{if(v===undefined)return localStorage.getItem('tab');localStorage.setItem('tab',v)}catch{return null}};
+function card(c){
+  const meta=el('div',{class:'meta'});
+  if(c.chip)meta.append(el('span',{class:'chip'+(c.chip==='ready'?' ready':'')},c.chip));
+  if(c.number)meta.append(el('span',{},'#'+c.number));
+  if(c.since){const n=age(c.since);meta.append(el('span',{class:n>=OLD_DAYS?'old':''},days(n)))}
+  if(c.merged)meta.append(el('span',{},ago(age(c.merged))));
+  const link=String(c.url||'').startsWith('https://github.com/');
+  const body=link?el('a',{href:c.url,target:'_blank',rel:'noopener'},c.title):c.full?el('details',{},el('summary',{},c.title),el('div',{class:'full'},c.full)):c.title;
+  return el('div',{class:'card'},body,meta.childNodes.length?meta:'');
+}
+function lane(p,[k,name,hint]){
+  const cs=p.lanes[k],L=el('section',{class:'lane'+(k==='test'&&cs.length?' you':'')},el('h3',{},name,el('b',{},String(cs.length))),el('p',{},hint));
+  cs.slice(0,LIMIT).forEach(c=>L.append(card(c)));
+  if(!cs.length)L.append(el('div',{class:'none'},'Nothing here'));
+  if(cs.length>LIMIT){const b=el('button',{class:'more',on:()=>{cs.slice(LIMIT).forEach(c=>L.insertBefore(card(c),b));b.remove()}},'Show '+(cs.length-LIMIT)+' more');L.append(b)}
+  return L;
+}
+function project(p){
+  if(p.error)return [el('div',{class:'head'},el('h2',{},p.name)),el('div',{class:'note'},'This project could not be read from GitHub at the last refresh.')];
+  const h=el('div',{class:'head'},el('h2',{},p.name),el('span',{},p.lastMerge?'Last merge '+ago(age(p.lastMerge)):'Nothing merged yet'));
+  if(p.deps.count)h.append(el('span',{},p.deps.count+(p.deps.count===1?' dependency PR':' dependency PRs')+' kept off the board, oldest '+days(age(p.deps.oldest))));
+  if(!p.roadmap)h.append(el('span',{class:'old'},'No docs/ROADMAP.md, so only pull requests are shown'));
+  return [h,el('div',{class:'board'},...LANES.map(l=>lane(p,l)))];
+}
+function all(){
+  const tb=el('tbody');
+  for(const p of B.projects){
+    const open=el('td',{},el('button',{on:()=>go(p.id)},p.name));
+    if(p.error){tb.append(el('tr',{},open,el('td',{colspan:'8',class:'old'},'Could not be read from GitHub')));continue}
+    const o=p.lanes.pr[0],n=o?age(o.since):0;
+    tb.append(el('tr',{},open,...LANES.map(([k])=>el('td',{class:'r'+(k==='test'&&p.lanes[k].length?' old':'')},String(p.lanes[k].length||'–'))),
+      el('td',{class:n>=OLD_DAYS?'old':''},o?days(n):'–'),el('td',{},p.lastMerge?ago(age(p.lastMerge)):'–')));
+  }
+  return [el('div',{class:'head'},el('h2',{},'All projects')),el('div',{class:'tw'},el('table',{},el('thead',{},el('tr',{},el('th',{},'Project'),...LANES.map(l=>el('th',{class:'r'},l[1])),el('th',{},'Oldest PR'),el('th',{},'Last merge'))),tb))];
+}
+function go(id){remember(id);if(location.hash.slice(1)===id)draw();else location.hash=id}
+function draw(){
+  if(!B)return;
+  const id=location.hash.slice(1)||remember(),p=B.projects.find(x=>x.id===id);
+  nav.replaceChildren(...[{id:'all',name:'All'},...B.projects].map(t=>{const w=t.lanes?t.lanes.test.length:0;
+    return el('button',{role:'tab','aria-selected':String(t.id===(p?p.id:'all')),on:()=>go(t.id)},t.name,w?el('span',{class:'n',title:w+' waiting for your test'},String(w)):'')}));
+  const at=new Date(B.generatedAt),stale=Date.now()-at>STALE_HOURS*36e5;
+  $('fresh').textContent='Updated '+at.toLocaleString('en-GB',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+  $('m').replaceChildren(...(stale?[el('div',{class:'note'},'The daily refresh has not run since '+at.toLocaleDateString('en-GB',{day:'numeric',month:'long'})+'. What you see may be out of date.')]:[]),...(p?project(p):all()));
+}
+const say=t=>{if(!B){$('fresh').textContent='';$('m').replaceChildren(el('div',{class:'note'},t))}};
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h)remember(h);draw()});
+addEventListener('visibilitychange',()=>{if(!document.hidden)draw()});
+addEventListener('claude:export',e=>{if(B)e.detail.setRows('#m',B.projects.filter(p=>!p.error).flatMap(p=>LANES.flatMap(([k,n])=>p.lanes[k].map(c=>({Project:p.name,Stage:n,Title:c.title,Details:c.full||'',Link:c.url||''})))))});
+const slow=setTimeout(()=>say('The board is taking long to load. Reload the page to try again.'),15000);
+(async()=>{
+  const db=await window.claude?.use?.('db');
+  if(!db){clearTimeout(slow);return say('The board could not load its data here. Open it signed in on claude.ai.')}
+  db.doc('board/current').onSnapshot(s=>{clearTimeout(slow);if(s.exists){B=s.data();draw()}else say('No data yet. The first refresh fills the board.')},()=>{clearTimeout(slow);say('The board could not load its data. Reload the page to try again.')});
+})();
+}
+</script></body></html>
