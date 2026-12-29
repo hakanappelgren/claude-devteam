@@ -8,7 +8,7 @@ size: S
 
 # Roadmap — claude-devteam
 
-_Last updated: 2026-12-22_
+_Last updated: 2026-12-29_
 
 ## NOW — Active sprint
 - [ ] Verify in a fresh cloud session and on the Mac: is `close-pr` (plugin `bin/`) on PATH, and does the `close-pr` skill run it without a permission prompt? Also check that output redirection (`close-pr r 1 --check > file`) still prompts under that grant. Record the results in the skill's 'Not yet proven' note.

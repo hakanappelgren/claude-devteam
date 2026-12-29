@@ -101,7 +101,7 @@ for and whether the rule binds the session (it acts as Håkan; an admin bypass m
 ## Changing the team
 
 Edit here, never in a project. Then bump `version` in `plugins/devteam/.claude-plugin/plugin.json`,
-open a PR, which Håkan merges (this repo has no CI, so `auto-merge` refuses here). Then refresh the local copy — updating the marketplace alone is **not**
+open a PR. CI (Syntax & JSON, Tests) runs on every PR; with the `main` ruleset in place the PR goes through `auto-merge` like in the other repos (until then `auto-merge` refuses and Håkan merges). Then refresh the local copy — updating the marketplace alone is **not**
 enough, each project keeps its installed version until it is reinstalled:
 
 ```bash
