@@ -72,7 +72,8 @@ auto-merge, and GitHub merges once the required checks pass. Each repo needs, on
    Håkan sets steps 2 and 3 himself in GitHub: a cloud session's GitHub proxy refuses writes to
    rulesets and repo settings, and a local session should not hold that right anyway.
 4. **Deny rules** in `.claude/settings.json`, so the rule above cannot be bypassed from a session.
-   The `git *push` forms also catch `git -c x=y push` and `git -C dir push`; `main` is matched
+   The `git *push` forms also catch `git -c x=y push` and `git -C dir push` (sessions use absolute
+   paths, so `git -C` and `cat /abs/.env.local` are the normal forms, hence the `-C`/`*/` rules); `main` is matched
    exactly so a branch such as `maintenance-fix` still pushes:
 
 ```json
@@ -81,8 +82,12 @@ auto-merge, and GitHub merges once the required checks pass. Each repo needs, on
            "Bash(gh api graphql*mergePullRequest*)", "Bash(gh api graphql*enablePullRequestAutoMerge*)",
            "Bash(git *push * main)", "Bash(git *push * main *)", "Bash(git *push *:main*)",
            "Bash(git *push *refs/heads/main*)", "Bash(git *push *+*)", "Bash(git *push *--force*)",
-           "Bash(git *push -f*)", "Bash(git *push * -f*)", "Bash(git * --hard*)", "Bash(git clean *)",
-           "Read(.env)", "Read(.env.local)", "Read(.env.*.local)", "Bash(* .env)", "Bash(* .env.local*)"]
+           "Bash(git *push -f*)", "Bash(git *push * -f*)", "Bash(git *push *--all*)",
+           "Bash(git *push *--mirror*)", "Bash(git * --hard*)", "Bash(git clean *)",
+           "Bash(git -C * clean *)", "Bash(git -c * clean *)",
+           "Read(.env)", "Read(.env.local)", "Read(.env.*.local)",
+           "Read(**/.env)", "Read(**/.env.local)", "Read(**/.env.*.local)",
+           "Bash(* .env)", "Bash(* .env.local*)", "Bash(*/.env)", "Bash(*/.env.local*)"]
 }
 ```
 
