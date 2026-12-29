@@ -1,0 +1,31 @@
+name: CI
+
+# Runs on every pull request, docs included: the skills and agents are Markdown, so a ".md only"
+# change is still a change to the plugin. Both jobs take seconds on Linux.
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  syntax:
+    name: Syntax & JSON
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Shell scripts parse
+        run: for f in plugins/devteam/bin/* plugins/devteam/hooks/*.sh tests/*.sh; do bash -n "$f"; done
+      - name: JSON parses
+        run: for f in .claude-plugin/marketplace.json plugins/devteam/.claude-plugin/plugin.json plugins/devteam/hooks/hooks.json; do jq empty "$f"; done
+
+  tests:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Hook and bin tests
+        run: for t in tests/*.sh; do echo "== $t"; bash "$t"; done
+      - name: Software board tests
+        run: python3 -m unittest tests/test_software_board.py
